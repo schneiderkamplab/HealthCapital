@@ -1,0 +1,9 @@
+name: twelve_cdt
+description: Shared digital 12 circles activity for SDU Health Capital and NephrOn.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.13.4
+dependencies:
+  flutter:
+    sdk: flutter

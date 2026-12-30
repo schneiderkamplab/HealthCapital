@@ -1,0 +1,200 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+
+import 'types.dart';
+
+import 'package:twelve_cdt/priorities.dart';
+
+import 'hcq.dart';
+
+const studyHost = 'nextcloud.sdu.dk';
+
+Uri fileDrop(String share, String filename) {
+  final u = Uri.tryParse(share.trim());
+  final m = u == null
+      ? null
+      : RegExp(r'^(/nextcloud)?/(?:index\.php/)?s/([A-Za-z0-9_-]+)/?$')
+            .firstMatch(u.path);
+  if (u == null ||
+      u.scheme != 'https' ||
+      u.host != studyHost ||
+      u.port != 443 ||
+      u.userInfo.isNotEmpty ||
+      u.hasQuery ||
+      u.hasFragment ||
+      m == null ||
+      !RegExp(r'^[a-zA-Z0-9_-]+\.json$').hasMatch(filename)) {
+    throw const Problem(
+      'Use the original HTTPS File Drop link from nextcloud.sdu.dk.',
+    );
+  }
+  return Uri.https(
+    studyHost,
+    '${m[1] ?? ''}/public.php/dav/files/${m[2]}/$filename',
+  );
+}
+
+bool canShare(Data e) => e.containsKey('circles')
+    ? validDrawing({
+        'circles': e['circles'],
+        'note': e['note'],
+      }, allowPartial: true)
+    : validHcq({'instrument': e['instrument'], 'answers': e['answers']});
+
+Iterable<Data> localDiscussions(Data entry) sync* {
+  for (final e in (entry['guidedChats'] as List? ?? const []).cast<Data>()) {
+    if (e['local'] == true) {
+      yield {
+        for (final key in [
+          'resource',
+          'opening',
+          'local',
+          'sentAt',
+          'message',
+          'reply',
+          'repliedAt',
+        ])
+          if (e.containsKey(key)) key: e[key],
+      };
+    }
+  }
+}
+
+class Submission {
+  Submission._(this.destination, this.json);
+  final Uri destination;
+  final String json;
+  String get receipt =>
+      sha256.convert(utf8.encode(json)).toString().substring(0, 12);
+  String get filename => destination.pathSegments.last;
+  factory Submission.prepare(
+    String link,
+    List<Data> items, {
+    bool includeText = false,
+    bool includeId = false,
+    bool includeHistory = false,
+    bool includeGuidedChats = false,
+    List<Data> transcript = const [],
+  }) {
+    if (items.isEmpty && transcript.isEmpty) {
+      throw const Problem('Select an entry first.');
+    }
+    Object? filterAnswer(dynamic v) =>
+        v is Data && !includeText ? {'selected': v['selected']} : v;
+    final records = <Data>[];
+    for (final e in items) {
+      final drawing = e.containsKey('circles');
+      final history = includeHistory ? e['history'] : null;
+      final extra = <String, dynamic>{'history': ?history};
+      if (drawing) {
+        if (!validDrawing({
+          'circles': e['circles'],
+          'note': e['note'],
+          ...extra,
+        }, allowPartial: true)) {
+          throw const Problem('Invalid drawing.');
+        }
+        records.add({
+          'instrument': (e['circles'] as List).contains(null)
+              ? '12-CDT-digital-3'
+              : (e['circles'] as List).any((c) => c.containsKey('outline'))
+              ? '12-CDT-digital-2'
+              : '12-CDT-digital-1',
+          'circles': e['circles'],
+          if (includeText) 'note': e['note'],
+          if (includeGuidedChats && localDiscussions(e).isNotEmpty)
+            'guidedChats': localDiscussions(e).toList(),
+          ...extra,
+        });
+      } else {
+        final answers = e['answers'] as Data;
+        if (!validHcq({
+          'instrument': e['instrument'],
+          'answers': answers,
+          ...extra,
+        })) {
+          throw const Problem('Invalid questionnaire.');
+        }
+        records.add({
+          'instrument': hcqVersion,
+          if (history != null)
+            'history': {
+              ...history as Data,
+              'events': [
+                for (final Data event in history['events'])
+                  if (includeId || event['item'] != '1.1')
+                    {...event, 'value': filterAnswer(event['value'])},
+              ],
+            },
+          'answers': {
+            for (final a in answers.entries)
+              if (a.key != '1.1' || includeId) a.key: filterAnswer(a.value),
+          },
+        });
+      }
+    }
+    if (transcript.isNotEmpty) {
+      if (transcript.length.isOdd) {
+        throw const Problem('Finish the reply first.');
+      }
+      final turns = <Data>[];
+      for (final (i, m) in transcript.indexed) {
+        final role = i.isEven ? 'user' : 'assistant';
+        if (m['role'] != role || m['content'] is! String) {
+          throw const Problem('Unexpected chat format.');
+        }
+        turns.add({'role': role, 'content': m['content']});
+      }
+      records.add({'instrument': 'local-chat-v1', 'messages': turns});
+    }
+    final random = Random.secure();
+    final id = base64Url.encode(List.generate(18, (_) => random.nextInt(256)));
+    return Submission._(
+      fileDrop(link, 'health-capital-$id.json'),
+      const JsonEncoder.withIndent('  ')
+          .convert({'schema': 'health-capital-v1', 'records': records}),
+    );
+  }
+}
+
+Future<void> sendStudy(Submission upload, String password) async {
+  final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  try {
+    final r = await http.putUrl(upload.destination);
+    r.followRedirects = false;
+    r.headers.set('X-Requested-With', 'XMLHttpRequest');
+    r.headers.set('If-None-Match', '*');
+    r.headers.contentType = ContentType.json;
+    if (password.isNotEmpty) {
+      r.headers.set(
+        'Authorization',
+        'Basic ${base64Encode(utf8.encode('anonymous:$password'))}',
+      );
+    }
+    final data = utf8.encode(upload.json);
+    r.contentLength = data.length;
+    r.add(data);
+    final res = await r.close().timeout(const Duration(seconds: 60));
+    if (res.statusCode != 201) {
+      throw Problem(switch (res.statusCode) {
+        401 || 403 => 'Check the File Drop link, permissions and password.',
+        412 =>
+          'This file already exists. Ask the study team to verify receipt.',
+        _ =>
+          'Upload not confirmed (HTTP ${res.statusCode}). Verify receipt before trying again.',
+      });
+    }
+  } on Problem {
+    rethrow;
+  } catch (_) {
+    throw const Problem(
+      'Could not confirm upload. Check with the study team before retrying.',
+    );
+  } finally {
+    http.close(force: true);
+  }
+}

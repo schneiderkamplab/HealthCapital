@@ -1,0 +1,62 @@
+# SDU Health Capital 0.2.1
+
+**Lead author** — Anna Schneider-Kamp
+
+Research preview for fictional data. This independent Flutter application uses the two assessment activities from the NephrOn development tree. It has no patient account, care service, MCP access, treatment plan, staff dashboard or automated study sync.
+
+## Try it
+
+1. Open **My resources** to record HCQ responses or **My priorities** to make a digital 12-CDT drawing. Save before closing. Repeating an activity adds a dated entry. Reopen or delete individual entries under **Saved on this device**. A drawing can have a note and nine HCQ items support “Other” text. There is no separate journal.
+2. Select **Set up a chat** or open an entry and choose **Discuss this entry**. Check the context. Structured choices outside HCQ section 1 and priority rankings can be shared. Participant ID, numeric responses, write-ins, circle coordinates and notes are excluded from the generated summary. Anything typed into chat is part of the conversation.
+3. For offline use, download a public GGUF once. Gemma 4 E4B Q4_K_M is the default on fresh setups (4.98 GB plus inference memory). The last selected installed model takes precedence. Gemma 4 E2B Q4_K_M is about 3.11 GB. LFM2.5 1.2B Thinking is about 731 MB and Qwen 3.5 0.8B about 533 MB. Presets verify SHA-256. Custom Hugging Face repositories require a compatible model. Downloads contact Hugging Face. Check device memory, model terms and study approval before use. No model is bundled. Local inference uses llama.cpp through llamadart.
+4. Alternatively select [SDU UCloud AI](https://docs.cloud.sdu.dk/inference/ai-access.html) and supply an inference key and model name for this session. Sending a message sends the selected summary, conversation context and prompt to https://ai.cloud.sdu.dk/v1/chat/completions without a second confirmation. Verify study authorization, endpoint and data handling before using real information. Standalone chats are temporary. Guided chats in the drawing editor are saved with the response.
+5. For study submission choose **Share with a study via SDU Nextcloud**. To include a completed local conversation open sharing from that chat before leaving it. Remote conversations are excluded. All available assessments and eligible transcript are preselected. Uncheck entries individually, remove participant IDs, or remove all assessment notes and write-ins together. These controls do not redact identifiers typed in chat. Check the full JSON preview before confirming.
+6. Enter a study administrator's upload-only HTTPS File Drop share on nextcloud.sdu.dk locally. Only use the optional share password. The link can be remembered in secure storage. Nothing is sent to Nextcloud until confirmed. The client sends a single JSON file with a random name via WebDAV and refuses redirects. The health-capital-v1 records contain instrument identifiers and answers, circles and optional note, or completed user/assistant messages. The export omits the local display date. When selected, response history includes precise UTC timestamps. Deleting a local entry does not delete any submitted copy.
+
+## Drawing and area
+
+Under **My priorities**, choose **Circle** or **Freehand**. You can mix tools and revisit each number. Trace one loop with a finger, pen or mouse. Small gaps close automatically. A rejected trace leaves the last accepted shape intact. Resource descriptions are plain-language prompts written for the apps. They are not validated additions to the original research instrument.
+
+The live value estimates the enclosed area as a percentage of the board. Review ranks by share of the combined areas, counting overlaps in full. The app samples up to 192 vertices on a board of radius 1,000. It measures the saved polygon by the shoelace formula. Guided circles use πr². Study exports keep 12-CDT-digital-1 for circle-only drawings. A mixed or freehand drawing uses 12-CDT-digital-2, with each entry in circles holding either x, y and r or an outline of integer coordinate pairs. Timestamps are stored in the separate response history. Chat can use selected ranks and the names of undrawn resources.
+
+## Development
+
+Use Flutter 3.47.5, CocoaPods and Xcode on macOS, or Android SDK and JDK 21. Run flutter pub get, flutter analyze, flutter test and flutter build macos --release. Use lib/main.dart for application builds. Apple minima are macOS 13.3 and iOS 16.4. Linux and Windows scaffolds are unverified. Device storage uses AES-GCM with a random key in platform secure storage. Keep device backups and access policies in mind. No recovery server is provided.
+
+Tests use synthetic records and mock transfers. Native smoke testing used a local LFM model on macOS. No live study File Drop or inference key has been tested. Validate retention, permissions, model terms, naming and privacy arrangements before a participant pilot. This is a reflection tool and has no clinical validation.
+
+## Sources
+
+Adapted to interactive English questions from the [CPW Health Capital Questionnaire supplement](https://doi.org/10.3389/fpubh.2026.1829250.s001) by Anna Schneider-Kamp, Anum Ilyas, Stine Lyngsø Beltoft, Sonja Wehberg and Søren Askegaard (2026), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [12 Circles Drawing Technique](https://doi.org/10.1177/16094069261417903) by Beltoft, Nielsen, Askegaard and Schneider-Kamp (2026) is adapted to digital circles and area ranks. The 12-CDT article is [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The project owner confirms use of the 12-CDT in this app. Retain the publication credits and document permission scope for any wider distribution. No endorsement is implied. See in-app licenses and tool/llama.cpp.txt for third-party software.
+
+## Visual guidance
+
+Each HCQ section has an illustrated heading and a matching thumbnail in review. The item wording and response options are unchanged. In the 12-CDT editor, the resource list and saved reviews, use the question mark for three everyday examples per resource. [Review the English and Italian text and sources](packages/twelve_cdt/EXAMPLES.md). The examples and illustrations are additions to the digital adaptation.
+
+## Full-screen drawing and response history
+
+Choose Circle or Freehand and use the expand icon. Draw with one finger. Use two fingers to pinch or pan from 1× to 8×, or use the zoom buttons and the hand tool. Tap Fit to return to the whole board. Leaving full screen preserves the drawing. View changes never alter the measured area.
+
+A saved assessment can include a history object. Its startedAt and completedAt fields are the device clock in UTC at editor creation and saving. The events array gives the order of changes. Each element contains at (UTC), item (HCQ question ID or one-based resource number as a string), action and value. Time differences include idle time and are sensitive to device clock changes. The device displays local time. No history is invented for older entries.
+
+- HCQ events are answer, change and clear. Each saved selection is a complete snapshot. A valid typed field commits on leaving the field, submission, page change or after 1.2 seconds without typing. Its timestamp is the last edit. A pause can retain a partial entry. Changes within that interval are grouped. An earlier ID or write-in can remain in history even if cleared.
+- Drawing events are draw, redraw, resize, move and clear. Completed strokes and slider adjustments store the whole resulting shape. A clear has a null value. Earlier shapes remain in the history. No pressure, zoom gestures, rejected strokes or per-keystroke note histories are collected.
+- Opening Response history on a saved record shows the sequence. Back and Save preserve the same encrypted response. Resume updates it in place. New starts a separate response. In-progress responses use completedAt for the latest saved snapshot. Chat can include structured answers, drawn priorities and open resources. Valid partial records can be selected for confirmed study sharing. Partial drawings use 12-CDT-digital-3, with null for each omitted resource in the fixed 12-slot array. Only drawn shapes count towards area shares and ranks. History is excluded from chat summaries. Use synthetic data until participant information, storage and retention have been reviewed.
+
+Study review preselects Include response history. Uncheck it to share final responses only. The participant ID and write-in switches also filter historical values. These switches do not redact text typed separately in a chat.
+
+## Guided 12-CDT reflection
+
+Include the “Still open” item in chat setup and send the suggestion about remaining priorities or ask for help with the remaining resources. The app opens the first undrawn resource in questionnaire order. Each opening question is written in advance. The selected model handles follow-ups using only the current resource and its own discussion. Next advances, Skip leaves the resource available for later, and Revisit returns to a previous question. Pause switches back to general chat with the selected context. Discussion progress lasts for the current chat and never changes the drawing. A shared local transcript includes the visible navigation turns.
+
+The offline macOS test entry point in tool/guide_fixture.dart requires the downloaded Gemma 4 E4B Q4_K_M preset. It uses synthetic inputs and the same inference engine as the app. Build the user-facing app from lib/main.dart.
+
+## Moving between 12-CDT resources
+
+Auto-advance starts off. Its switch is shared by ordinary and full-screen drawing and is remembered locally. When enabled, after a successful stroke the editor highlights the resource for 600 ms, then selects the next undrawn resource in order, wrapping around if needed. The 12 segments represent individual resources. Use the curved arrow to edit the previous shape or the resource picker to jump directly to another one. The slider allows repeated adjustments until Next. After the last stroke, review opens without submitting or sharing anything.
+
+### Guided chats in the drawing editor
+
+Open **Guided chat** in the 12-CDT editor. Each sent message is saved immediately with the encrypted drawing, even before the first shape. Responses include the resource number, opening question, model location, message, reply when received and UTC timestamps. Unsent drafts stay in memory. Open **My circles → Guided chats** to review them or resume an unfinished drawing to continue. Only recent completed exchanges for the same resource and model location are used as model context. Deleting the drawing deletes its chats.
+
+For a valid selected drawing, **Include on-device guided chats** starts checked in the study review. Turn it off to omit all guided chats. This setting is independent of notes and write-ins. Remote exchanges are always excluded from study submission.
