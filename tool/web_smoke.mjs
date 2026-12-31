@@ -15,9 +15,13 @@ try {
     failures.push('Unexpected external request');
     return route.abort();
   });
-  const enable = async () => {
+  const enable = async (choice = 'English', archive = 'Archive') => {
     await page.locator('flt-semantics-placeholder').evaluate(e => e.click());
-    await page.getByRole('button',{name:'Archive'}).waitFor();
+    for (const name of ['English', 'Dansk', 'Italiano', 'Română', 'Slovenčina', 'Español']) {
+      await page.getByRole('button', {name, exact: true}).waitFor();
+    }
+    await page.getByRole('button', {name: choice, exact:true}).click();
+    await page.getByRole('button',{name:archive}).waitFor();
   };
   await page.goto(target.href);
   await enable();
@@ -48,6 +52,18 @@ try {
       extractable:record.key.extractable, preserved:(await first.read()) === data};
   });
   assert.deepEqual(saved, {rejected:true, encrypted:true, extractable:false, preserved:true});
+  for (const [code, name] of Object.entries({
+    da:'Dansk', it:'Italiano', ro:'Română', sk:'Slovenčina', es:'Español',
+  })) {
+    const catalog = await page.evaluate(async code => {
+      const r = await fetch('assets/assets/languages/' + code + '.json');
+      return (await r.json()).interface;
+    }, code);
+    await page.reload();
+    await enable(name, catalog.Archive);
+    await page.getByRole('button', {name:catalog['Resume questionnaire']}).waitFor();
+    console.log('Reopened saved response in', name);
+  }
   assert.deepEqual(failures, []);
   console.log('Passed release app, questionnaire, reload, encrypted storage and stale-tab checks.');
 } finally {

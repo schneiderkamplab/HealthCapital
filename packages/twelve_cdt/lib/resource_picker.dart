@@ -64,7 +64,7 @@ class _ResourcePicker extends StatelessWidget {
         ? _zeroLabel(it)
         : it
         ? 'Completato'
-        : 'Complete',
+        : tr('Complete'),
     child: SizedBox.square(
       dimension: side,
       child: IconButton(
@@ -156,7 +156,7 @@ class _ResourcePicker extends StatelessWidget {
                             ? _zeroLabel(it)
                             : it
                             ? 'Completato'
-                            : 'Complete',
+                            : tr('Complete'),
                       ),
                   ],
                 ),

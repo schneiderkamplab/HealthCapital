@@ -1,3 +1,6 @@
+import 'package:twelve_cdt/language.dart';
+
+import 'languages.dart';
 import 'chat_settings.dart';
 
 import 'package:flutter/material.dart';
@@ -74,9 +77,7 @@ class _SettingsState extends State<DrawingSettingsPage> {
     if (!mounted) return;
     setState(() => busy = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not save settings. Please try again.'),
-      ),
+      SnackBar(content: Text(tr('Could not save settings. Please try again.'))),
     );
   }
 
@@ -109,9 +110,9 @@ class _SettingsState extends State<DrawingSettingsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Settings'),
+      title: Text(tr('Settings')),
       actions: [
-        TextButton(onPressed: busy ? null : save, child: const Text('Save')),
+        TextButton(onPressed: busy ? null : save, child: Text(tr('Save'))),
       ],
     ),
     body: SafeArea(
@@ -126,12 +127,29 @@ class _SettingsState extends State<DrawingSettingsPage> {
               children: [
                 Card(
                   child: ListTile(
+                    leading: const Icon(Icons.language),
+                    title: Text(tr('Language')),
+                    subtitle: Text(languages[Language.current.code]!),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const LanguagePicker(settings: true),
+                        ),
+                      );
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ),
+                Card(
+                  child: ListTile(
                     leading: const Icon(Icons.forum_outlined),
-                    title: const Text('Chat settings'),
+                    title: Text(tr('Chat settings')),
                     subtitle: FutureBuilder<ChatProfile>(
                       future: profile,
                       builder: (_, snapshot) =>
-                          Text(snapshot.data?.status ?? 'Checking model…'),
+                          Text(snapshot.data?.status ?? tr('Checking model…')),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () async {
@@ -141,30 +159,34 @@ class _SettingsState extends State<DrawingSettingsPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                group('Checklist', [
+                group(tr('Checklist'), [
                   option(
-                    'Randomize activity order',
+                    tr('Randomize activity order'),
                     options.shuffleActivities,
                     (v) => options.shuffleActivities = v,
-                    'Shuffle the three activities for each new response. Submission always comes last.',
+                    tr(
+                      'Shuffle the three activities for each new response. Submission always comes last.',
+                    ),
                   ),
                 ]),
                 Text(
-                  '12-CDT drawing',
+                  tr('12-CDT drawing'),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Choose how new drawings start on this device. Turning off a choice also hides it when resuming a drawing.',
+                Text(
+                  tr(
+                    'Choose how new drawings start on this device. Turning off a choice also hides it when resuming a drawing.',
+                  ),
                 ),
                 const SizedBox(height: 12),
-                group('Default drawing mode', [
+                group(tr('Default drawing mode'), [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: true, label: Text('Freehand')),
-                        ButtonSegment(value: false, label: Text('Circle')),
+                      segments: [
+                        ButtonSegment(value: true, label: Text(tr('Freehand'))),
+                        ButtonSegment(value: false, label: Text(tr('Circle'))),
                       ],
                       selected: {options.freehand},
                       onSelectionChanged: (v) =>
@@ -172,31 +194,35 @@ class _SettingsState extends State<DrawingSettingsPage> {
                     ),
                   ),
                   option(
-                    'Allow switching modes',
+                    tr('Allow switching modes'),
                     options.allowMode,
                     (v) => options.allowMode = v,
                   ),
                 ]),
-                group('Resource order', [
+                group(tr('Resource order'), [
                   option(
-                    'Randomize for each new drawing',
+                    tr('Randomize for each new drawing'),
                     options.randomize,
                     (v) => options.randomize = v,
-                    'Guided chat follows the same order. Saved drawings keep their order.',
+                    tr(
+                      'Guided chat follows the same order. Saved drawings keep their order.',
+                    ),
                   ),
                 ]),
-                group('Moving between resources', [
+                group(tr('Moving between resources'), [
                   option(
-                    'Auto-advance by default',
+                    tr('Auto-advance by default'),
                     options.advance,
                     (v) => options.advance = v,
-                    'Move to the next unanswered resource after drawing or choosing “Not important to me”.',
+                    tr(
+                      'Move to the next unanswered resource after drawing or choosing “Not important to me”.',
+                    ),
                   ),
                   option(
-                    'Allow changing auto-advance',
+                    tr('Allow changing auto-advance'),
                     options.allowAdvance,
                     (v) => options.allowAdvance = v,
-                    'Changes in the editor apply to that drawing only.',
+                    tr('Changes in the editor apply to that drawing only.'),
                   ),
                 ]),
               ],

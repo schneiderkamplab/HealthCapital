@@ -1,10 +1,12 @@
 name: sdu_health_capital
 description: Private reflection on health priorities and resources.
 publish_to: none
-version: 0.3.0+7
+version: 0.4.0+8
 environment:
   sdk: ^3.13.4
 dependencies:
+  flutter_localizations:
+    sdk: flutter
   twelve_cdt:
     path: packages/twelve_cdt
   flutter:
@@ -23,6 +25,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/languages/
     - tool/llama.cpp.txt
   config:
     enable-swift-package-manager: false

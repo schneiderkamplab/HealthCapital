@@ -1,3 +1,4 @@
+import 'package:twelve_cdt/language.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,15 +29,15 @@ class ChatProfile {
   String get label => remote
       ? 'UCloud AI · $name'
       : file == null
-      ? 'This device'
+      ? tr('This device')
       : labelFor(file!);
   String get status => remote
       ? ready
             ? label
-            : 'UCloud AI · Enter key for this session'
+            : tr('UCloud AI · Enter key for this session')
       : ready
-      ? 'On device · $label'
-      : 'Choose or download a chat model';
+      ? tr("On device · {0}", [label])
+      : tr('Choose or download a chat model');
   Inference create() => remote
       ? Inference.api(endpoint(studyApi), name, _sessionKey)
       : Inference.local(file!);
@@ -107,7 +108,7 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
 
       name.text = model ?? '';
     } catch (_) {
-      error = 'Could not load preferences. Select a model below.';
+      error = tr('Could not load preferences. Select a model below.');
     }
     if (mounted) setState(() => loading = false);
   }
@@ -134,8 +135,8 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
       pick = custom.first;
     } catch (e) {
       error = e is Problem
-          ? e.message
-          : 'Could not read the public repository.';
+          ? tr('Choose a public model using owner/model-GGUF.')
+          : tr('Could not read the public repository.');
     }
     if (mounted) setState(() => looking = false);
   }
@@ -156,9 +157,15 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
       });
       installed = await ModelFile.installed();
     } catch (e) {
-      error = e is Problem
-          ? e.message
-          : 'Download interrupted. Check your connection and free space.';
+      error = switch (e) {
+        Problem(message: 'Download cancelled.') => tr('Download cancelled.'),
+        Problem(:final message) when message.contains('verification failed') =>
+          tr('Model verification failed. Download discarded.'),
+        Problem() => tr(
+          'Model unavailable. Check your connection, storage and model selection.',
+        ),
+        _ => tr('Download interrupted. Check your connection and free space.'),
+      };
     }
     if (mounted) setState(() => job = null);
   }
@@ -168,18 +175,20 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove download?'),
+        title: Text(tr('Remove download?')),
         content: Text(
-          'Free ${model.sizeLabel}. Your saved entries will stay on this device.',
+          tr("Free {0}. Your saved entries will stay on this device.", [
+            model.sizeLabel,
+          ]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Keep'),
+            child: Text(tr('Keep')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: Text(tr('Remove')),
           ),
         ],
       ),
@@ -191,7 +200,7 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
       installed = await ModelFile.installed();
       pick = installed.firstOrNull ?? defaultFile;
     } catch (_) {
-      error = 'Could not remove the download.';
+      error = tr('Could not remove the download.');
     }
     if (mounted) setState(() => looking = false);
   }
@@ -199,11 +208,11 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
   Future<void> start() async {
     try {
       if (remote && key.text.trim().isEmpty) {
-        throw const Problem('Enter your UCloud inference key.');
+        throw Problem(tr('Enter your UCloud inference key.'));
       }
       if (remote && name.text.trim().isEmpty) {
-        throw const Problem(
-          'Enter the model name shown in the UCloud Inference Hub.',
+        throw Problem(
+          tr('Enter the model name shown in the UCloud Inference Hub.'),
         );
       }
       final prefs = await SharedPreferences.getInstance();
@@ -211,7 +220,7 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
           ? await prefs.setString('chat.model', name.text.trim())
           : await prefs.setString('chat.local', pick!.digest);
       if (!ok || !await prefs.setBool('chat.remote', remote)) {
-        throw const Problem('Could not save chat settings.');
+        throw Problem(tr('Could not save chat settings.'));
       }
       ChatProfile._sessionKey = remote ? key.text.trim() : '';
       if (mounted) Navigator.pop(context);
@@ -220,7 +229,7 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
         setState(
           () => error = e is Problem
               ? e.message
-              : 'Could not save chat settings. Check device storage.',
+              : tr('Could not save chat settings. Check device storage.'),
         );
       }
     }
@@ -243,7 +252,7 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
           key: ValueKey(pick?.digest),
           initialValue: pick?.digest ?? 'custom',
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'On-device model'),
+          decoration: InputDecoration(labelText: tr('On-device model')),
           items: [
             for (final f in models.values)
               DropdownMenuItem(
@@ -253,9 +262,9 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-            const DropdownMenuItem(
+            DropdownMenuItem(
               value: 'custom',
-              child: Text('Other Hugging Face model'),
+              child: Text(tr('Other Hugging Face model')),
             ),
           ],
           onChanged: busy
@@ -269,23 +278,23 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
         if (pick == null) ...[
           TextField(
             controller: repo,
-            decoration: const InputDecoration(
-              labelText: 'Public repository',
+            decoration: InputDecoration(
+              labelText: tr('Public repository'),
               hintText: 'owner/model-GGUF',
             ),
           ),
           OutlinedButton(
             onPressed: busy ? null : lookup,
-            child: Text(looking ? 'Looking up…' : 'Find downloads'),
+            child: Text(looking ? tr('Looking up…') : tr('Find downloads')),
           ),
         ] else if (ready)
           Row(
             children: [
               const Icon(Icons.check_circle_outline),
-              const Expanded(child: Text('  Available offline')),
+              Expanded(child: Text(tr('  Available offline'))),
               TextButton(
                 onPressed: busy ? null : remove,
-                child: const Text('Remove'),
+                child: Text(tr('Remove')),
               ),
             ],
           )
@@ -295,26 +304,30 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
             onPressed: job!.cancel,
             child: Text(
               progress >= 1
-                  ? 'Checking download…'
-                  : 'Cancel download · ${(progress * 100).floor()}%',
+                  ? tr('Checking download…')
+                  : tr("Cancel download · {0}%", [(progress * 100).floor()]),
             ),
           ),
         ] else ...[
           Text(
-            '${ModelPreset.forFile(pick!).description} · ${pick!.repo}',
+            '${tr(ModelPreset.forFile(pick!).description)} · ${pick!.repo}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             kIsWeb
-                ? 'Experimental browser chat. Start with a small model such as Qwen. Large models need substantial memory and browser storage. Clearing site data removes downloads.'
-                : 'Download once from Hugging Face. Your answers stay here. Choose a smaller model if memory is limited.',
+                ? tr(
+                    'Experimental browser chat. Start with a small model such as Qwen. Large models need substantial memory and browser storage. Clearing site data removes downloads.',
+                  )
+                : tr(
+                    'Download once from Hugging Face. Your answers stay here. Choose a smaller model if memory is limited.',
+                  ),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: busy ? null : download,
             icon: const Icon(Icons.download),
-            label: Text('Download ${pick!.sizeLabel}'),
+            label: Text(tr("Download {0}", [pick!.sizeLabel])),
           ),
         ],
       ],
@@ -323,7 +336,7 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Chat settings')),
+    appBar: AppBar(title: Text(tr('Chat settings'))),
     body: loading
         ? const Center(child: CircularProgressIndicator())
         : SafeArea(
@@ -334,18 +347,23 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(18),
                   children: [
-                    const Text(
-                      'These settings apply to both standalone chat and guided discussions in your drawing.',
+                    Text(
+                      tr(
+                        'These settings apply to both standalone chat and guided discussions in your drawing.',
+                      ),
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      'Where should chat run?',
+                      tr('Where should chat run?'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),
                     SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('This device')),
+                      segments: [
+                        ButtonSegment(
+                          value: false,
+                          label: Text(tr('This device')),
+                        ),
                         ButtonSegment(value: true, label: Text('UCloud AI')),
                       ],
                       selected: {remote},
@@ -361,15 +379,17 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
                       local()
                     else ...[
                       Text(
-                        'UCloud AI receives selected responses or the current drawing topic and recent messages. Use the model name and inference key from the UCloud Inference Hub. Requests use project credits. The key stays in memory for this session.',
+                        tr(
+                          'UCloud AI receives selected responses or the current drawing topic and recent messages. Use the model name and inference key from the UCloud Inference Hub. Requests use project credits. The key stays in memory for this session.',
+                        ),
                       ),
                       SelectableText(studyApi),
                       const SizedBox(height: 12),
                       TextField(
                         controller: name,
                         autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Model name',
+                        decoration: InputDecoration(
+                          labelText: tr('Model name'),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -379,9 +399,9 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
                         autocorrect: false,
                         enableSuggestions: false,
                         decoration: InputDecoration(
-                          labelText: 'UCloud inference key',
+                          labelText: tr('UCloud inference key'),
                           suffixIcon: IconButton(
-                            tooltip: show ? 'Hide key' : 'Show key',
+                            tooltip: show ? tr('Hide key') : tr('Show key'),
                             onPressed: () => setState(() => show = !show),
                             icon: Icon(
                               show ? Icons.visibility_off : Icons.visibility,
@@ -403,7 +423,7 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: busy || (!remote && !ready) ? null : start,
-                      child: const Text('Save chat settings'),
+                      child: Text(tr('Save chat settings')),
                     ),
                   ],
                 ),

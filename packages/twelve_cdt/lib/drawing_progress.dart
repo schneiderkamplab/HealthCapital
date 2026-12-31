@@ -15,7 +15,7 @@ class _DrawingProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = shapes.whereType<Data>().length;
     return Semantics(
-      label: it ? 'Risorse completate' : 'Resources answered',
+      label: it ? 'Risorse completate' : tr('Resources answered'),
       value: '$count / ${shapes.length}',
       child: Row(
         children: [

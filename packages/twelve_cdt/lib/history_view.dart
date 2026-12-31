@@ -1,3 +1,5 @@
+import 'package:twelve_cdt/language.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -22,7 +24,7 @@ class ResponseTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final events = history['events'] as List;
     return ExpansionTile(
-      title: Text(t('Response history', 'Cronologia risposte')),
+      title: Text(t(tr('Response history'), 'Cronologia risposte')),
       subtitle: Text(
         '${events.length} · ${time(history["startedAt"])} → ${time(history["completedAt"])}',
       ),
@@ -39,21 +41,21 @@ class ResponseTimeline extends StatelessWidget {
         ? (it ? healthResources[index].$2 : healthResources[index].$1)
         : 'HCQ $item';
     final action = switch (e['action']) {
-      'notImportant' => t('Not important to me', 'Non è importante per me'),
-      'clear' => t('Cleared', 'Cancellato'),
-      'change' => t('Changed', 'Modificato'),
-      'redraw' => t('Redrawn', 'Ridisegnato'),
-      'resize' => t('Resized', 'Ridimensionato'),
-      'move' => t('Moved', 'Spostato'),
-      'draw' => t('Drawn', 'Disegnato'),
-      _ => t('Answered', 'Risposta'),
+      'notImportant' => t(tr('Not important to me'), 'Non è importante per me'),
+      'clear' => t(tr('Cleared'), 'Cancellato'),
+      'change' => t(tr('Changed'), 'Modificato'),
+      'redraw' => t(tr('Redrawn'), 'Ridisegnato'),
+      'resize' => t(tr('Resized'), 'Ridimensionato'),
+      'move' => t(tr('Moved'), 'Spostato'),
+      'draw' => t(tr('Drawn'), 'Disegnato'),
+      _ => t(tr('Answered'), 'Risposta'),
     };
     final result = value == null
         ? ''
         : isDrawing && isNotImportant(value)
         ? '0%'
         : isDrawing
-        ? '${value.containsKey("outline") ? t("Freehand", "A mano libera") : t("Circle", "Cerchio")} · ${(100 * shapeArea(value) / (math.pi * boardRadius * boardRadius)).toStringAsFixed(2)}%'
+        ? '${value.containsKey("outline") ? t(tr("Freehand"), "A mano libera") : t(tr("Circle"), "Cerchio")} · ${(100 * shapeArea(value) / (math.pi * boardRadius * boardRadius)).toStringAsFixed(2)}%'
         : describe!(item, value);
     return ListTile(
       title: Text('$label · $action'),

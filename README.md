@@ -1,8 +1,18 @@
-# SDU Health Capital 0.3.0
+# SDU Health Capital 0.4.0
 
 **Lead author** — Anna Schneider-Kamp
 
 Research preview for fictional data. This independent Flutter application uses the two assessment activities from the NephrOn development tree. It has no patient account, care service, MCP access, treatment plan, staff dashboard or automated study sync.
+
+## Language and section navigation
+
+Choose English, Dansk, Italiano, Română, Slovenčina or Español at launch and when starting a fresh response after submission. Change language in Settings while working. Answers, drawing order and free text are retained. Earlier messages and participant text stay in their original language.
+
+When leaving a questionnaire section with missing answers, return to its first unanswered question or explicitly skip the remainder. Partial responses are allowed.
+
+Edit the six UTF-8 JSON files in [assets/languages](assets/languages). Keep question IDs, option indices, resource numbers and numbered placeholders stable. Run `flutter test test/languages_test.dart` after edits.
+
+The non-English catalogs are working translations for review. The questionnaire follows the [published English supplement](https://doi.org/10.3389/fpubh.2026.1829250.s001). The Italian, Romanian and Slovak drawing labels take account of the [D5.1 drawing sheets](https://zenodo.org/records/15863743). The Spanish and Danish drawing labels are app translations. Questionnaire translations have not been verified against CPW D5.3. Obtain linguistic and study-team review before collecting research data.
 
 ## Try it
 
@@ -21,7 +31,7 @@ The live value estimates the enclosed area as a percentage of the board. Review 
 
 ## Development
 
-Use Flutter 3.47.5, CocoaPods and Xcode on macOS, or Android SDK and JDK 21. Run flutter pub get, flutter analyze, flutter test and flutter build macos --release. Use lib/main.dart for application builds. Apple minima are macOS 13.3 and iOS 16.4. Linux and Windows scaffolds are unverified. Device storage uses AES-GCM with a random key in platform secure storage. Keep device backups and access policies in mind. No recovery server is provided.
+Use Flutter 3.47.5, CocoaPods and Xcode on macOS, or Android SDK and JDK 21. Run flutter pub get, flutter analyze, flutter test and flutter build macos --release. Use lib/main.dart for application builds. Apple minima are macOS 13.3 and iOS 16.4. The desktop workflow runs fixture tests and builds Linux and Windows x64 archives. Linux requires GTK 3, libsecret and a working secret service. For a signed Android release, set HEALTH_CAPITAL_ANDROID_KEYSTORE and HEALTH_CAPITAL_ANDROID_PASSWORD outside the repository and use the healthcapital key alias. Without those settings the release APK is unsigned. Device storage uses AES-GCM with a random key in platform secure storage. Keep device backups and access policies in mind. No recovery server is provided.
 
 Tests use synthetic records and mock transfers. Native smoke testing used a local LFM model on macOS. No live study File Drop or inference key has been tested. Validate retention, permissions, model terms, naming and privacy arrangements before a participant pilot. This is a reflection tool and has no clinical validation.
 
@@ -81,7 +91,7 @@ The paper protocol allows a circle outside the boundary to indicate no importanc
 
 Exports containing this choice in the response or included history use `12-CDT-digital-4`. Each zero is stored as `{"notImportant":true,"area":0}` in its existing resource slot. A blank remains `null`. The time-stamped history records a `notImportant` event when the choice is made. Earlier response formats remain readable.
 
-## Browser preview (0.3.0)
+## Browser preview (0.4.0)
 
 Use fictional responses in a dedicated browser profile. Open the preview over HTTPS or loopback. The web app shares the native checklist, questionnaire, freehand and circle editor, guided chat, review and amendment screens.
 

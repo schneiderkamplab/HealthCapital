@@ -38,7 +38,7 @@ class _HelpButton extends StatelessWidget {
     final examples = resourceExamples[index];
     return IconButton(
       key: ValueKey('help-$index'),
-      tooltip: it ? 'Spiegazione di $title' : 'Explain $title',
+      tooltip: it ? 'Spiegazione di $title' : tr("Explain {0}", [title]),
       style: IconButton.styleFrom(minimumSize: const Size.square(48)),
       icon: const Icon(Icons.help_outline_rounded, color: pine),
       onPressed: () => showDialog<void>(
@@ -54,7 +54,7 @@ class _HelpButton extends StatelessWidget {
               Text(
                 it
                     ? 'Ecco alcuni esempi possibili.'
-                    : 'Here are a few examples. Yours may be different.',
+                    : tr('Here are a few examples. Yours may be different.'),
                 style: small,
               ),
               const SizedBox(height: 10),
@@ -79,7 +79,7 @@ class _HelpButton extends StatelessWidget {
               Text(
                 it
                     ? 'Quanto conta per la tua salute?'
-                    : 'How much does this matter to your health?',
+                    : tr('How much does this matter to your health?'),
                 style: strong,
               ),
             ],
@@ -87,7 +87,7 @@ class _HelpButton extends StatelessWidget {
           actions: [
             FilledButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(it ? 'Chiudi' : 'Close'),
+              child: Text(it ? 'Chiudi' : tr('Close')),
             ),
           ],
         ),

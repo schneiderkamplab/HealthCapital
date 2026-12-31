@@ -1,3 +1,4 @@
+import 'package:twelve_cdt/language.dart';
 import 'package:flutter/material.dart';
 
 import 'resource_guide.dart';
@@ -19,9 +20,9 @@ class GuideBar extends StatelessWidget {
     final paused = current == null;
     final last = guide.queue.length == 1;
     final status = guide.finished
-        ? 'Guide complete'
+        ? tr('Guide complete')
         : paused
-        ? 'Guide paused'
+        ? tr('Guide paused')
         : guide.name(current);
     return Material(
       color: const Color(0xffe6f4ec),
@@ -43,7 +44,7 @@ class GuideBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${guide.covered}/${guide.topics.length} done',
+                  tr("{0}/{1} done", [guide.covered, guide.topics.length]),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -54,7 +55,7 @@ class GuideBar extends StatelessWidget {
               children: [
                 if (!paused)
                   IconButton(
-                    tooltip: 'Pause guide',
+                    tooltip: tr('Pause guide'),
                     onPressed: enabled
                         ? () => navigate(GuideAction.pause)
                         : null,
@@ -63,23 +64,23 @@ class GuideBar extends StatelessWidget {
                 if (guide.previous.isNotEmpty)
                   PopupMenuButton<int>(
                     enabled: enabled,
-                    tooltip: 'Revisit a resource',
+                    tooltip: tr('Revisit a resource'),
                     onSelected: (i) => navigate(GuideAction.revisit, target: i),
                     itemBuilder: (_) => [
                       for (final i in guide.previous)
                         PopupMenuItem(
                           value: i,
                           child: Text(
-                            '${guide.name(i)}${guide.skipped.contains(i) ? " · Skipped" : ""}',
+                            '${guide.name(i)}${guide.skipped.contains(i) ? " · ${tr('Skipped')}" : ""}',
                           ),
                         ),
                     ],
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(
                         vertical: 14,
                         horizontal: 6,
                       ),
-                      child: Text('Revisit ▾'),
+                      child: Text(tr('Revisit ▾')),
                     ),
                   ),
                 if (!paused)
@@ -87,7 +88,7 @@ class GuideBar extends StatelessWidget {
                     onPressed: enabled
                         ? () => navigate(GuideAction.skip)
                         : null,
-                    child: const Text('Skip'),
+                    child: Text(tr('Skip')),
                   ),
                 if (!guide.finished)
                   FilledButton(
@@ -98,10 +99,10 @@ class GuideBar extends StatelessWidget {
                         : null,
                     child: Text(
                       paused
-                          ? 'Resume'
+                          ? tr('Resume')
                           : last
-                          ? 'Finish'
-                          : 'Next',
+                          ? tr('Finish')
+                          : tr('Next'),
                     ),
                   ),
               ],

@@ -24,6 +24,7 @@ extension _Checklist on _HomeState {
   }
 
   Future<void> submit() async {
+    var newEntry = false;
     await pending;
     if (!mounted || draftError) return;
     await Navigator.push(
@@ -36,11 +37,16 @@ extension _Checklist on _HomeState {
           send: widget.send,
           afterUpload: (upload) async {
             await book.finish(entries, upload, settings.shuffleActivities);
+            newEntry = book.current.isEmpty;
             if (mounted) refreshResponse();
           },
         ),
       ),
     );
+    if (mounted && widget.chooseLanguage && newEntry) {
+      Language.current = Language('en', const {});
+      participantLanguage.value = null;
+    }
   }
 
   Future<void> archive() async {
@@ -50,10 +56,10 @@ extension _Checklist on _HomeState {
       context,
       MaterialPageRoute(
         builder: (archiveContext) => Scaffold(
-          appBar: AppBar(title: const Text('Archive')),
+          appBar: AppBar(title: Text(tr('Archive'))),
           body: body([
             if (book.archive.isEmpty)
-              const Text('Submitted responses will appear here.'),
+              Text(tr('Submitted responses will appear here.')),
             for (final record in book.archive)
               Card(
                 child: ExpansionTile(
@@ -66,8 +72,8 @@ extension _Checklist on _HomeState {
                   ),
                   subtitle: Text(
                     record['receipt'] == null
-                        ? 'Earlier saved entry'
-                        : '${record['amends'] == null ? "Submitted" : "Amendment"} · ${record['receipt']}',
+                        ? tr('Earlier saved entry')
+                        : '${record['amends'] == null ? tr("Submitted") : tr("Amendment")} · ${record['receipt']}',
                   ),
                   children: [
                     for (final e in recordsOf(record['snapshot']))
@@ -77,7 +83,7 @@ extension _Checklist on _HomeState {
                               ? '12-CDT'
                               : e.containsKey('answers')
                               ? 'HCQ'
-                              : 'Chat',
+                              : tr('Chat'),
                         ),
                         children: [
                           if (e.containsKey('circles')) ...[
@@ -86,13 +92,15 @@ extension _Checklist on _HomeState {
                             if (e['guidedChats'] != null)
                               SavedDiscussions(recordsOf(e['guidedChats'])),
                           ] else if (e.containsKey('answers'))
-                            _HcqSummary(answers: e['answers'], it: false)
+                            _HcqSummary(answers: e['answers'])
                           else
                             for (final exchange in recordsOf(e['exchanges']))
                               for (final m in recordsOf(exchange['pair']))
                                 ListTile(
                                   title: Text(
-                                    m['role'] == 'user' ? 'You' : 'Assistant',
+                                    m['role'] == 'user'
+                                        ? tr('You')
+                                        : tr('Assistant'),
                                   ),
                                   subtitle: Text(m['content']),
                                 ),
@@ -100,21 +108,23 @@ extension _Checklist on _HomeState {
                       ),
                     if (record['submitted'] != null)
                       ExpansionTile(
-                        title: const Text('What was sent'),
+                        title: Text(tr('What was sent')),
                         children: [SelectableText(record['submitted'])],
                       ),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(12),
                       child: Text(
-                        'Edit a copy of the complete local response. Check what to include again before resubmitting.',
+                        tr(
+                          'Edit a copy of the complete local response. Check what to include again before resubmitting.',
+                        ),
                       ),
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(archiveContext, record),
                       child: Text(
                         record.containsKey('draft')
-                            ? 'Resume amendment'
-                            : 'Amend response',
+                            ? tr('Resume amendment')
+                            : tr('Amend response'),
                       ),
                     ),
                     gap,
@@ -133,23 +143,27 @@ extension _Checklist on _HomeState {
     final draw = id == 1, chat = id == 2;
     final complete = done(id);
     final label = chat
-        ? 'Talk it through'
+        ? tr('Talk it through')
         : draw
-        ? 'My health priorities'
-        : 'My everyday life';
+        ? tr('My health priorities')
+        : tr('My everyday life');
     final status = chat
         ? exchanges.isEmpty
-              ? 'Chat with a virtual assistant about what helps you stay well.'
+              ? tr(
+                  'Chat with a virtual assistant about what helps you stay well.',
+                )
               : exchanges.length == 1
-              ? '1 chat exchange saved'
-              : '${exchanges.length} chat exchanges saved'
+              ? tr('1 chat exchange saved')
+              : tr("{0} chat exchanges saved", [exchanges.length])
         : item == null
         ? draw
-              ? 'Draw bigger circles for the things that matter more to you.'
-              : 'Answer questions about your home, health care and support.'
+              ? tr(
+                  'Draw bigger circles for the things that matter more to you.',
+                )
+              : tr('Answer questions about your home, health care and support.')
         : draw
-        ? '${geometry(item).whereType<Data>().length} of 12 answered'
-        : '${_answered(item['answers'])} of 56 questions answered';
+        ? tr("{0} of 12 answered", [geometry(item).whereType<Data>().length])
+        : tr("{0} of 56 questions answered", [_answered(item['answers'])]);
     final actions = Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -159,30 +173,30 @@ extension _Checklist on _HomeState {
           child: Text(
             chat
                 ? exchanges.isEmpty
-                      ? 'Open chat'
-                      : 'Continue chat'
+                      ? tr('Open chat')
+                      : tr('Continue chat')
                 : item == null
                 ? draw
-                      ? 'Draw my circles'
-                      : 'Start questionnaire'
+                      ? tr('Draw my circles')
+                      : tr('Start questionnaire')
                 : item['inProgress'] != true
                 ? draw
-                      ? 'Edit drawing'
-                      : 'Edit answers'
+                      ? tr('Edit drawing')
+                      : tr('Edit answers')
                 : draw
-                ? 'Resume drawing'
-                : 'Resume questionnaire',
+                ? tr('Resume drawing')
+                : tr('Resume questionnaire'),
           ),
         ),
         if (!chat && item != null) ...[
           OutlinedButton(
             onPressed: () => review(item),
-            child: Text(draw ? 'View drawing' : 'View answers'),
+            child: Text(draw ? tr('View drawing') : tr('View answers')),
           ),
           if (!complete && canShare(item))
             TextButton(
               onPressed: () => markFinished(item),
-              child: const Text('Finish with partial answers'),
+              child: Text(tr('Finish with partial answers')),
             ),
         ],
       ],
@@ -218,11 +232,11 @@ extension _Checklist on _HomeState {
                       Row(
                         children: [
                           if (complete) ...[
-                            const Icon(
+                            Icon(
                               Icons.check_circle,
                               color: pine,
                               size: 20,
-                              semanticLabel: 'Complete',
+                              semanticLabel: tr('Complete'),
                             ),
                             const SizedBox(width: 6),
                           ],
@@ -263,16 +277,20 @@ extension _Checklist on _HomeState {
           children: [
             Expanded(
               child: stack([
-                const Text('What matters for your health?', style: heading),
+                Text(tr('What matters for your health?'), style: heading),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   kIsWeb
-                      ? 'Web preview · Use fictional information only. Start anywhere.'
-                      : 'Start anywhere. Take a break and come back anytime.',
+                      ? tr(
+                          'Web preview · Use fictional information only. Start anywhere.',
+                        )
+                      : tr(
+                          'Start anywhere. Take a break and come back anytime.',
+                        ),
                   style: small,
                 ),
                 const SizedBox(height: 12),
-                Text('$count of 3 complete', style: strong),
+                Text(tr("{0} of 3 complete", [count]), style: strong),
                 const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -315,12 +333,12 @@ extension _Checklist on _HomeState {
         ListTile(
           title: Text(
             book.editing!['receipt'] == null
-                ? 'Earlier response'
-                : 'Amending ${book.editing!['receipt']}',
+                ? tr('Earlier response')
+                : tr("Amending {0}", [book.editing!['receipt']]),
           ),
           trailing: OutlinedButton(
             onPressed: () => switchResponse(null),
-            child: const Text('Save & return'),
+            child: Text(tr('Save & return')),
           ),
         ),
       welcome(count),
@@ -328,25 +346,34 @@ extension _Checklist on _HomeState {
       if (draftError)
         TextButton(
           onPressed: () => store(entries),
-          child: const Text(
+          child: Text(
             kIsWeb
-                ? 'Retry saving in this browser'
-                : 'Unlock storage and retry saving.',
+                ? tr('Retry saving in this browser')
+                : tr('Unlock storage and retry saving.'),
           ),
         ),
       stack([for (final id in book.order) task(id)]),
       panel([
-        Text(amendment ? 'Resubmit results' : 'Submit results', style: strong),
+        Text(
+          amendment ? tr('Resubmit results') : tr('Submit results'),
+          style: strong,
+        ),
         const SizedBox(height: 6),
         Text(
           count == 3
-              ? 'Choose what to share with the research team. You’ll review it before sending.'
-              : 'You can share what you’ve done so far, even if you haven’t finished all three activities.',
+              ? tr(
+                  'Choose what to share with the research team. You’ll review it before sending.',
+                )
+              : tr(
+                  'You can share what you’ve done so far, even if you haven’t finished all three activities.',
+                ),
           style: small,
         ),
         if (!eligible && exchanges.isNotEmpty)
-          const Text(
-            'Chats with UCloud AI can’t be submitted. You can share your answers, your drawing or a chat with the on-device assistant.',
+          Text(
+            tr(
+              'Chats with UCloud AI can’t be submitted. You can share your answers, your drawing or a chat with the on-device assistant.',
+            ),
           ),
         const SizedBox(height: 10),
         FilledButton.icon(
@@ -354,18 +381,22 @@ extension _Checklist on _HomeState {
           icon: const Icon(Icons.cloud_upload_outlined),
           label: Text(
             amendment
-                ? 'Review resubmission'
+                ? tr('Review resubmission')
                 : count == 3
-                ? 'Review submission'
-                : 'Review partial submission',
+                ? tr('Review submission')
+                : tr('Review partial submission'),
           ),
         ),
       ], color: const Color(0xfffff4e4)),
       gap,
-      const Text(
+      Text(
         kIsWeb
-            ? 'Anyone using this browser profile can reopen your responses. Clearing site data removes them. For reflection, not medical advice.'
-            : 'Research preview · Use fictional information only. For reflection, not medical advice.',
+            ? tr(
+                'Anyone using this browser profile can reopen your responses. Clearing site data removes them. For reflection, not medical advice.',
+              )
+            : tr(
+                'Research preview · Use fictional information only. For reflection, not medical advice.',
+              ),
         style: small,
       ),
     ]);

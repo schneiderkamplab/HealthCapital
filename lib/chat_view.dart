@@ -1,3 +1,5 @@
+import 'package:twelve_cdt/language.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -54,7 +56,7 @@ class _ChatViewState extends State<ChatView> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Included in this chat'),
+        title: Text(tr('Included in this chat')),
         content: SizedBox(
           width: 510,
           child: ListView(
@@ -73,7 +75,7 @@ class _ChatViewState extends State<ChatView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),
@@ -100,11 +102,11 @@ class _ChatViewState extends State<ChatView> {
     final request =
         typed ??
         switch (action) {
-          GuideAction.start => 'Resume guide',
-          GuideAction.next => 'Next',
-          GuideAction.skip => 'Skip',
-          GuideAction.revisit => 'Revisit ${guide.name(target!)}',
-          GuideAction.pause => 'Pause guide',
+          GuideAction.start => tr('Resume guide'),
+          GuideAction.next => tr('Next'),
+          GuideAction.skip => tr('Skip'),
+          GuideAction.revisit => tr("Revisit {0}", [guide.name(target!)]),
+          GuideAction.pause => tr('Pause guide'),
         };
     setState(() {
       error = null;
@@ -149,7 +151,7 @@ class _ChatViewState extends State<ChatView> {
         setState(() {
           history.removeLast();
           input.text = s;
-          error = e is Problem ? e.message : 'Could not answer. Try again.';
+          error = e is Problem ? e.message : tr('Could not answer. Try again.');
         });
       }
     } finally {
@@ -194,19 +196,19 @@ class _ChatViewState extends State<ChatView> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Reflection'),
+      title: Text(tr('Reflection')),
       actions: [
         if (widget.onExchange == null &&
             widget.engine.local != null &&
             history.isNotEmpty)
           IconButton(
-            tooltip: 'Share with study',
+            tooltip: tr('Share with study'),
             onPressed: busy ? null : share,
             icon: const Icon(Icons.cloud_upload_outlined),
           ),
         IconButton(
           onPressed: busy ? null : review,
-          tooltip: 'Review included items',
+          tooltip: tr('Review included items'),
           icon: const Icon(Icons.fact_check_outlined),
         ),
       ],
@@ -221,15 +223,21 @@ class _ChatViewState extends State<ChatView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  '${widget.engine.uri == null ? 'On device' : 'UCloud AI'} · ${widget.label} · ${widget.facts.length} items',
+                  tr("{0} · {1} · {2} items", [
+                    widget.engine.uri == null ? tr('On device') : 'UCloud AI',
+                    widget.label,
+                    widget.facts.length,
+                  ]),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   widget.onExchange == null
-                      ? 'Temporary chat · AI can make mistakes. For reflection only.'
-                      : 'Saved with this response · AI can make mistakes.',
+                      ? tr(
+                          'Temporary chat · AI can make mistakes. For reflection only.',
+                        )
+                      : tr('Saved with this response · AI can make mistakes.'),
                 ),
                 Expanded(
                   child: ListView(
@@ -238,18 +246,20 @@ class _ChatViewState extends State<ChatView> {
                     children: [
                       if (history.isEmpty) ...[
                         Text(
-                          'Where would you like to begin?',
+                          tr('Where would you like to begin?'),
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 14),
                         for (final suggestion in [
                           if (guide.available) guidePrompt,
                           if (widget.facts.isNotEmpty)
-                            'What stands out in my answers?'
+                            tr('What stands out in my answers?')
                           else
-                            'Help me explore my health priorities.',
-                          'What resources could help me with what matters most?',
-                          'Help me choose one small step for this week.',
+                            tr('Help me explore my health priorities.'),
+                          tr(
+                            'What resources could help me with what matters most?',
+                          ),
+                          tr('Help me choose one small step for this week.'),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
@@ -268,7 +278,7 @@ class _ChatViewState extends State<ChatView> {
                           child: TextButton.icon(
                             onPressed: share,
                             icon: const Icon(Icons.cloud_upload_outlined),
-                            label: const Text('Share with study'),
+                            label: Text(tr('Share with study')),
                           ),
                         ),
                       if (busy) const LinearProgressIndicator(),
@@ -304,8 +314,8 @@ class _ChatViewState extends State<ChatView> {
                           maxLength: 1300,
                           decoration: InputDecoration(
                             hintText: guide.active
-                                ? 'Reply or ask a question'
-                                : 'Write a message',
+                                ? tr('Reply or ask a question')
+                                : tr('Write a message'),
                             counterText: '',
                           ),
                         ),
@@ -314,7 +324,7 @@ class _ChatViewState extends State<ChatView> {
                     const SizedBox(width: 8),
                     IconButton.filled(
                       onPressed: busy ? widget.engine.stop : send,
-                      tooltip: busy ? 'Stop' : 'Send',
+                      tooltip: busy ? tr('Stop') : tr('Send'),
                       icon: Icon(busy ? Icons.stop : Icons.arrow_upward),
                     ),
                   ],

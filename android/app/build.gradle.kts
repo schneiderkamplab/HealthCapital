@@ -29,13 +29,17 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    val releaseStore = System.getenv("HEALTH_CAPITAL_ANDROID_KEYSTORE")
+    if (!releaseStore.isNullOrBlank()) {
+        val signing = signingConfigs.create("distribution") {
+            storeFile = file(releaseStore)
+            storePassword = System.getenv("HEALTH_CAPITAL_ANDROID_PASSWORD")
+            keyAlias = "healthcapital"
+            keyPassword = storePassword
         }
+        buildTypes.getByName("release").signingConfig = signing
     }
+
 }
 
 kotlin {

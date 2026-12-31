@@ -1,3 +1,5 @@
+import 'package:twelve_cdt/language.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -124,7 +126,9 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
       ]);
     } catch (e) {
       if (mounted && !cancelled) {
-        errors[i] = e is Problem ? e.message : 'Could not reply. Try again.';
+        errors[i] = e is Problem
+            ? e.message
+            : tr('Could not reply. Try again.');
       }
     } finally {
       if (mounted) {
@@ -150,10 +154,10 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
         .toList();
     final engine = model?.engine;
     final status = engine == null
-        ? 'Set up chat in Settings'
+        ? tr('Set up chat in Settings')
         : engine.local == null
         ? 'UCloud AI'
-        : 'On device';
+        : tr('On device');
     return Material(
       color: const Color(0xfff6f7f2),
       child: LayoutBuilder(
@@ -176,9 +180,9 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                         ),
                       ),
                       if (skip != null)
-                        TextButton(onPressed: skip, child: const Text('Skip')),
+                        TextButton(onPressed: skip, child: Text(tr('Skip'))),
                       IconButton(
-                        tooltip: 'Chat settings',
+                        tooltip: tr('Chat settings'),
                         onPressed: pending == null ? choose : null,
                         icon: Icon(
                           engine == null
@@ -210,7 +214,9 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                     if (pending == i) const LinearProgressIndicator(),
                     if (pending != null && pending != i)
                       Text(
-                        'Waiting for a reply about ${healthResources[pending!].$1}…',
+                        tr("Waiting for a reply about {0}…", [
+                          healthResources[pending!].$1,
+                        ]),
                       ),
                     for (final turn in turns.reversed)
                       Padding(
@@ -244,8 +250,10 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Text(
                     notImportant
-                        ? 'Answered · 0% area · $status'
-                        : 'Draw when ready, or talk it through. $status.',
+                        ? tr("Answered · 0% area · {0}", [status])
+                        : tr("Draw when ready, or talk it through. {0}.", [
+                            status,
+                          ]),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -265,16 +273,16 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                           isDense: true,
                           border: const OutlineInputBorder(),
                           hintText: pending == i
-                              ? 'Thinking…'
+                              ? tr('Thinking…')
                               : engine == null
-                              ? 'Talk it through…'
-                              : 'Reply · $status',
+                              ? tr('Talk it through…')
+                              : tr("Reply · {0}", [status]),
                         ),
                       ),
                     ),
                     if (pending != null)
                       IconButton(
-                        tooltip: 'Stop reply',
+                        tooltip: tr('Stop reply'),
                         icon: const Icon(Icons.stop_circle_outlined),
                         onPressed: () {
                           cancelled = true;
@@ -284,8 +292,8 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                     else
                       IconButton(
                         tooltip: engine == null
-                            ? 'Open chat settings'
-                            : 'Send message',
+                            ? tr('Open chat settings')
+                            : tr('Send message'),
                         icon: Icon(
                           engine == null
                               ? Icons.settings_outlined
@@ -321,7 +329,7 @@ class SavedDiscussions extends StatelessWidget {
   final List<Data> records;
   @override
   Widget build(BuildContext context) => ExpansionTile(
-    title: const Text('Guided chats'),
+    title: Text(tr('Guided chats')),
     children: [
       for (final number in records.map((e) => e['resource'] as int).toSet())
         ExpansionTile(
@@ -335,12 +343,14 @@ class SavedDiscussions extends StatelessWidget {
             ),
             for (final e in records.where((e) => e['resource'] == number)) ...[
               ListTile(
-                title: const Text('You'),
+                title: Text(tr('You')),
                 subtitle: Text(e['message'] as String),
               ),
               ListTile(
-                title: Text(e['local'] == true ? 'On device' : 'UCloud AI'),
-                subtitle: Text(e['reply'] as String? ?? 'No reply received.'),
+                title: Text(e['local'] == true ? tr('On device') : 'UCloud AI'),
+                subtitle: Text(
+                  e['reply'] as String? ?? tr('No reply received.'),
+                ),
               ),
             ],
           ],

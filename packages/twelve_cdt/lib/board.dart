@@ -50,7 +50,7 @@ class _BoardState extends State<_Board> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         IconButton(
-          tooltip: t('Zoom out', 'Riduci'),
+          tooltip: t(tr('Zoom out'), 'Riduci'),
           onPressed: zoom <= 1
               ? null
               : () => setState(() => transform(.5, Offset.zero, Offset.zero)),
@@ -62,10 +62,10 @@ class _BoardState extends State<_Board> {
             shift = Offset.zero;
             moving = false;
           }),
-          child: Text('${(100 * zoom).round()}% · ${t("Fit", "Adatta")}'),
+          child: Text('${(100 * zoom).round()}% · ${t(tr("Fit"), "Adatta")}'),
         ),
         IconButton(
-          tooltip: t('Zoom in', 'Ingrandisci'),
+          tooltip: t(tr('Zoom in'), 'Ingrandisci'),
           onPressed: zoom >= 8
               ? null
               : () => setState(() => transform(2, Offset.zero, Offset.zero)),
@@ -73,7 +73,7 @@ class _BoardState extends State<_Board> {
         ),
         IconButton(
           isSelected: moving,
-          tooltip: moving ? t('Draw', 'Disegna') : t('Pan', 'Sposta'),
+          tooltip: moving ? t(tr('Draw'), 'Disegna') : t(tr('Pan'), 'Sposta'),
           onPressed: () => setState(() {
             moving = !moving;
             abort();
@@ -126,12 +126,12 @@ class _BoardState extends State<_Board> {
               percentage == null
                   ? (widget.it
                         ? 'Disegna una forma chiusa per misurare l’area'
-                        : 'Trace a loop to measure its area')
+                        : tr('Trace a loop to measure its area'))
                   : '${stroke.isEmpty ? "" : "≈ "}${percentage == 0
                         ? '0'
                         : percentage < .1
                         ? "<0.1"
-                        : percentage.toStringAsFixed(1)}% ${widget.it ? "dell’area totale" : "of the board"}',
+                        : percentage.toStringAsFixed(1)}% ${widget.it ? "dell’area totale" : tr('of the board')}',
               style: small,
               textAlign: TextAlign.center,
             ),

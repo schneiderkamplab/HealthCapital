@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tests=(test/browser_fixtures.dart)
+fixture="test/browser_languages_$$.dart"
+trap 'rm -f "$fixture"' EXIT
+dart tool/browser_language_fixture.dart > "$fixture"
+tests=(test/browser_fixtures.dart "$fixture")
 for f in test/*_test.dart; do
   case "$f" in
-    test/api_test.dart|test/drawing_chat_test.dart|test/model_test.dart|test/vault_native_test.dart) continue ;;
+    test/languages_test.dart|test/api_test.dart|test/drawing_chat_test.dart|test/model_test.dart|test/vault_native_test.dart) continue ;;
   esac
   tests+=("$f")
 done

@@ -1,3 +1,5 @@
+import 'package:twelve_cdt/language.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -21,8 +23,8 @@ Uri endpoint(String input) {
       !(u.scheme == 'https' ||
           (u.scheme == 'http' &&
               const ['127.0.0.1', 'localhost', '::1'].contains(u.host)))) {
-    throw const Problem(
-      'Use an HTTPS base URL. HTTP is allowed only on this device.',
+    throw Problem(
+      tr('Use an HTTPS base URL. HTTP is allowed only on this device.'),
     );
   }
   var path = u.path.replaceFirst(RegExp(r'/+$'), '');
@@ -40,8 +42,8 @@ String visibleReply(String raw) {
       .replaceAll(RegExp(r'</?final_answer>'), '')
       .trim();
   if (answer.isEmpty) {
-    throw const Problem(
-      'No reply was produced. Try a shorter message or a different model.',
+    throw Problem(
+      tr('No reply was produced. Try a shorter message or a different model.'),
     );
   }
   return answer;
@@ -71,25 +73,31 @@ class Inference {
   }
 
   Future<String> reply(List<Data> messages) async {
-    if (_closed) throw const Problem('Chat closed.');
+    if (_closed) throw Problem(tr('Chat closed.'));
     _cancelled = false;
     try {
       final text = local == null
           ? await _api(messages).timeout(const Duration(seconds: 100))
           : await _device(messages);
-      if (_cancelled) throw const Problem('Stopped.');
+      if (_cancelled) throw Problem(tr('Stopped.'));
       return visibleReply(text);
     } on Problem {
       rethrow;
     } catch (_) {
       throw Problem(
         _cancelled
-            ? 'Stopped.'
+            ? tr('Stopped.')
             : local != null
-            ? 'Could not run this model. Try a smaller download or share fewer answers.'
+            ? tr(
+                'Could not run this model. Try a smaller download or share fewer answers.',
+              )
             : kIsWeb
-            ? 'Cannot read a reply. Check your connection and whether UCloud AI allows browser requests from this site.'
-            : 'Cannot reach the model or read its reply. Check the URL, model and access key.',
+            ? tr(
+                'Cannot read a reply. Check your connection and whether UCloud AI allows browser requests from this site.',
+              )
+            : tr(
+                'Cannot reach the model or read its reply. Check the URL, model and access key.',
+              ),
       );
     } finally {
       _http?.cancel();
@@ -104,11 +112,12 @@ class Inference {
     }, jsonEncode({'model': model, 'messages': messages, 'stream': false}));
     if (response.statusCode != 200) {
       throw Problem(switch (response.statusCode) {
-        401 || 403 => 'Access denied. Check the API key.',
-        404 => 'Check the server URL and model name.',
-        429 => 'The server is busy or out of quota. Try again later.',
-        _ =>
-          'The server returned HTTP ${response.statusCode}. Check its settings.',
+        401 || 403 => tr('Access denied. Check the API key.'),
+        404 => tr('Check the server URL and model name.'),
+        429 => tr('The server is busy or out of quota. Try again later.'),
+        _ => tr("The server returned HTTP {0}. Check its settings.", [
+          response.statusCode,
+        ]),
       });
     }
     return jsonDecode(response.body)['choices'][0]['message']['content']
@@ -118,14 +127,14 @@ class Inference {
   Future<String> _device(List<Data> messages) async {
     if (_engine == null) {
       final source = await local!.verifiedSource();
-      if (_closed || _cancelled) throw const Problem('Stopped.');
+      if (_closed || _cancelled) throw Problem(tr('Stopped.'));
       final engine = await LlamaEngine.load(
         LlamaModel(source),
         params: ModelParams(contextSize: 6144),
       );
       if (_closed || _cancelled) {
         await engine.dispose();
-        throw const Problem('Stopped.');
+        throw Problem(tr('Stopped.'));
       }
       _engine = engine;
     }

@@ -4,9 +4,8 @@ int _answered(Data answers) =>
     answers.length - (answers.containsKey('1.1') ? 1 : 0);
 
 class _HcqSummary extends StatelessWidget {
-  const _HcqSummary({required this.answers, required this.it, this.edit});
+  const _HcqSummary({required this.answers, this.edit});
   final Data answers;
-  final bool it;
   final ValueChanged<int>? edit;
   @override
   Widget build(BuildContext context) => stack([
@@ -22,14 +21,14 @@ class _HcqSummary extends StatelessWidget {
           if (edit != null)
             TextButton(
               onPressed: () => edit!(i),
-              child: Text(it ? 'Modifica sezione' : 'Edit section'),
+              child: Text(tr('Edit section')),
             ),
           for (final q in section.items)
             ListTile(
               title: Text('${q.id} · ${q.label}', style: strong),
               subtitle: Text(
                 answers[q.id] == null
-                    ? (it ? 'Senza risposta' : 'Unanswered')
+                    ? (tr('Unanswered'))
                     : q.describe(answers[q.id]),
               ),
             ),
@@ -39,10 +38,9 @@ class _HcqSummary extends StatelessWidget {
 }
 
 class HcqEditor extends StatefulWidget {
-  const HcqEditor({super.key, required this.it, this.draft, this.onDraft});
+  const HcqEditor({super.key, this.draft, this.onDraft});
   final Data? draft;
   final ValueChanged<Data>? onDraft;
-  final bool it;
   @override
   State<HcqEditor> createState() => _HcqEditorState();
 }
@@ -84,8 +82,70 @@ class _HcqEditorState extends State<HcqEditor> {
 
   int page = 0;
   bool reviewing = false;
-  String t(String en, String it) => widget.it ? it : en;
+  final _fields = <String, GlobalKey>{};
+  String? _highlight;
+
+  Future<void> advance() async {
+    final missing = hcqSections[page].items
+        .where((q) => q.id != '1.1' && !answers.containsKey(q.id))
+        .toList();
+    if (missing.isNotEmpty) {
+      FocusScope.of(context).unfocus();
+      final count = missing.length;
+      final skip = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: Text(
+            count == 1
+                ? tr('One unanswered question')
+                : tr("{0} unanswered questions", [count]),
+          ),
+          content: Text(
+            count == 1
+                ? tr('Would you like to answer it before leaving this section?')
+                : tr(
+                    'Would you like to answer them before leaving this section?',
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(
+                count == 1
+                    ? tr('Skip this question')
+                    : tr('Skip remaining questions'),
+              ),
+            ),
+            FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(
+                count == 1 ? tr('Answer question') : tr('Answer questions'),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (skip != true) {
+        final id = missing.first.id;
+        setState(() => _highlight = id);
+        await Scrollable.ensureVisible(
+          _fields[id]!.currentContext!,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
+        );
+        return;
+      }
+    }
+    go(reviewing ? hcqSections.length : page + 1);
+  }
+
   void go(int next) {
+    _highlight = null;
     history.flush();
     FocusScope.of(context).unfocus();
     setState(() => page = next);
@@ -95,6 +155,7 @@ class _HcqEditorState extends State<HcqEditor> {
   bool _edited = false;
   void change(String key, dynamic value, {bool typing = false}) {
     _edited = true;
+    if (key == _highlight) _highlight = null;
     history.answer(
       key,
       value,
@@ -129,7 +190,7 @@ class _HcqEditorState extends State<HcqEditor> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(t('Close', 'Chiudi')),
+            child: Text(tr('Close')),
           ),
         ],
       ),
@@ -155,20 +216,18 @@ class _HcqEditorState extends State<HcqEditor> {
                         if (page == 0) ...[
                           panel([
                             Text(
-                              t(
+                              tr(
                                 'Use fictional answers only. Skip any question. Saving keeps earlier answers and their times. Your answers are saved as you go. You can resume or discuss them at any time.',
-                                'Usa solo risposte fittizie. Puoi saltare le domande. Il salvataggio include le risposte precedenti e gli orari. La bozza resta sul dispositivo.',
                               ),
                               style: strong,
                             ),
                             Text(
-                              t(
+                              tr(
                                 'Answers are saved locally. You choose what goes into chat.',
-                                'Le risposte salvate qui restano su questo dispositivo.',
                               ),
                             ),
                             const Text(
-                              'CPW Health Capital Questionnaire · Schneider-Kamp et al. (2026) · CC BY 4.0 · English digital adaptation',
+                              'CPW Health Capital Questionnaire · Schneider-Kamp et al. (2026) · CC BY 4.0 · Digital adaptation',
                               style: small,
                             ),
                             const SelectableText(
@@ -176,16 +235,21 @@ class _HcqEditorState extends State<HcqEditor> {
                               style: small,
                             ),
                           ], color: mint),
+                          if (Language.current.code != 'en')
+                            Text(
+                              tr('Draft translation for review'),
+                              style: strong,
+                            ),
                           gap,
                         ],
                         Text(section.intro),
                         gap,
                         for (final q in section.items) ...[
                           _HcqField(
-                            key: ValueKey(q.id),
+                            key: _fields.putIfAbsent(q.id, GlobalKey.new),
+                            highlighted: _highlight == q.id,
                             q: q,
                             value: answers[q.id],
-                            it: widget.it,
                             onChanged: (v) => change(q.id, v),
                             onTyped: (v) => change(q.id, v, typing: true),
                             commit: () => history.flush(q.id),
@@ -193,51 +257,36 @@ class _HcqEditorState extends State<HcqEditor> {
                           gap,
                         ],
                       ] else ...[
-                        Text(
-                          t('Review your responses', 'Controlla le risposte'),
-                          style: heading,
-                        ),
+                        Text(tr('Review your responses'), style: heading),
                         gap,
                         Text(
-                          t(
+                          tr(
                             'Open a section to check or edit it. Skipped items stay blank.',
-                            'Apri una sezione per controllarla o modificarla. Le domande saltate restano vuote.',
                           ),
                         ),
                         _HcqSummary(
                           answers: answers,
-                          it: widget.it,
                           edit: (i) {
                             reviewing = true;
                             go(i);
                           },
                         ),
                         gap,
+                        Text(tr('Save an encrypted copy on this device.')),
                         Text(
-                          t(
-                            'Save an encrypted copy on this device.',
-                            'Il salvataggio conserva le risposte su questo dispositivo.',
-                          ),
-                        ),
-                        Text(
-                          t(
-                            'Choose what to include when you open Chat.',
-                            'Scegli cosa includere quando apri la chat.',
-                          ),
+                          tr('Choose what to include when you open Chat.'),
                           style: small,
                         ),
                         Text(
-                          t(
+                          tr(
                             'Response history includes times, earlier answers and cleared entries.',
-                            'La cronologia include orari, risposte precedenti e risposte cancellate.',
                           ),
                           style: small,
                         ),
                         if (!canSubmit)
                           Text(
-                            t(
+                            tr(
                               'Answer at least one question beyond the ID to save.',
-                              'Rispondi ad almeno una domanda oltre all’ID per salvare.',
                             ),
                           ),
                       ],
@@ -245,9 +294,7 @@ class _HcqEditorState extends State<HcqEditor> {
                   ),
                 ),
                 if (invalid.isNotEmpty)
-                  Text(
-                    "${t('Check', 'Controlla')} ${invalid.map((q) => q.id).join(', ')}",
-                  ),
+                  Text("${tr('Check')} ${invalid.map((q) => q.id).join(', ')}"),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: Wrap(
@@ -261,7 +308,7 @@ class _HcqEditorState extends State<HcqEditor> {
                                   reviewing = false;
                                   go(page - 1);
                                 },
-                          child: Text(t('Back', 'Indietro')),
+                          child: Text(tr('Back')),
                         ),
                       if (finish)
                         FilledButton(
@@ -271,17 +318,15 @@ class _HcqEditorState extends State<HcqEditor> {
                                   'history': history.finish(),
                                 })
                               : null,
-                          child: Text(t('Save answers', 'Salva risposte')),
+                          child: Text(tr('Save answers')),
                         )
                       else
                         FilledButton(
-                          onPressed: invalid.isNotEmpty
-                              ? null
-                              : () => go(reviewing ? end : page + 1),
+                          onPressed: invalid.isNotEmpty ? null : advance,
                           child: Text(
                             reviewing || page == end - 1
-                                ? t('Review answers', 'Rivedi risposte')
-                                : t('Next section', 'Sezione successiva'),
+                                ? tr('Review answers')
+                                : tr('Next section'),
                           ),
                         ),
                     ],
@@ -300,17 +345,17 @@ class _HcqField extends StatelessWidget {
   const _HcqField({
     super.key,
     required this.q,
+    required this.highlighted,
     required this.value,
     required this.onChanged,
     required this.onTyped,
     required this.commit,
-    required this.it,
   });
   final HcqItem q;
+  final bool highlighted;
   final dynamic value;
   final ValueChanged<dynamic> onChanged, onTyped;
   final VoidCallback commit;
-  final bool it;
   @override
   Widget build(BuildContext context) {
     final picked = value is Data ? List<int>.from(value['selected']) : <int>[];
@@ -351,8 +396,8 @@ class _HcqField extends StatelessWidget {
                   labelText: q.label,
                   errorText: value != null && !q.valid(value)
                       ? (q.count
-                            ? 'Enter a whole number'
-                            : 'Enter a positive number')
+                            ? tr('Enter a whole number')
+                            : tr('Enter a positive number'))
                       : null,
                 ),
               )
@@ -385,9 +430,7 @@ class _HcqField extends StatelessWidget {
                 TextFormField(
                   initialValue: value['other'],
                   maxLength: 500,
-                  decoration: const InputDecoration(
-                    labelText: 'Other · specify',
-                  ),
+                  decoration: InputDecoration(labelText: tr('Other · specify')),
                   onFieldSubmitted: (_) => commit(),
                   onChanged: (v) => onTyped({'selected': picked, 'other': v}),
                 ),
@@ -396,13 +439,13 @@ class _HcqField extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => onChanged(null),
-                    child: Text(it ? 'Cancella risposta' : 'Clear answer'),
+                    child: Text(tr('Clear answer')),
                   ),
                 ),
             ],
           ]),
         ),
-      ]),
+      ], color: highlighted ? mint : Colors.white),
     );
   }
 }

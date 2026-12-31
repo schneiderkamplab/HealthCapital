@@ -1,3 +1,5 @@
+import 'package:twelve_cdt/language.dart';
+
 import 'response_history.dart';
 import 'outlines.dart';
 export 'outlines.dart' show isNotImportant, noImportance;
@@ -25,7 +27,11 @@ List<int> resourceOrder(Map<String, dynamic>? drawing) {
 /// Beltoft et al. (2026), doi:10.1177/16094069261417903, and CPW D5.1
 /// (doi:10.5281/zenodo.15863743), English and Italian drawing sheets.
 /// List positions identify the same resources across languages and saved drawings.
-const healthResources = [
+List<(String, String)> get healthResources => [
+  for (final (i, pair) in _healthResources.indexed)
+    (wordingFor('resource.${i + 1}', pair.$1), pair.$2),
+];
+const _healthResources = [
   ('My relationships with friends', 'I miei rapporti con gli amici'),
   ('My relationships with family members', 'I miei rapporti con i familiari'),
   ('My family’s history of illness', 'Malattie nella storia familiare'),
@@ -56,7 +62,11 @@ const healthResources = [
 ];
 
 // Describe each topic without suggesting an importance or requiring an explanation.
-const resourceDescriptions = [
+List<(String, String)> get resourceDescriptions => [
+  for (final (i, pair) in _resourceDescriptions.indexed)
+    (wordingFor('description.${i + 1}', pair.$1), pair.$2),
+];
+const _resourceDescriptions = [
   (
     'Think about your relationships with friends and how you feel around them.',
     'Pensa ai rapporti con gli amici e a come ti senti con loro.',

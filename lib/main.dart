@@ -1,3 +1,7 @@
+import 'package:twelve_cdt/language.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'languages.dart';
 import 'response_book.dart';
 import 'study.dart';
 import 'drawing_chat.dart';
@@ -27,7 +31,6 @@ part "home.dart";
 part 'hcq_view.dart';
 part 'checklist.dart';
 
-String wording((String, String) pair, bool it) => it ? pair.$2 : pair.$1;
 const ink = Color(0xff183c36),
     pine = Color(0xff136854),
     mint = Color(0xffd9eee2),
@@ -72,49 +75,64 @@ void main() {
       'llama.cpp',
     ], await rootBundle.loadString('tool/llama.cpp.txt'));
   });
-  runApp(HealthCapital(vault: Vault()));
+  runApp(HealthCapital(vault: Vault(), chooseLanguage: true));
 }
 
 class HealthCapital extends StatelessWidget {
-  const HealthCapital({super.key, required this.vault});
+  const HealthCapital({
+    super.key,
+    required this.vault,
+    this.chooseLanguage = false,
+    this.send = sendStudy,
+  });
+  final Future<void> Function(Submission, String) send;
+  final bool chooseLanguage;
   final Vault vault;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'SDU Health Capital',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: pine,
-        primary: pine,
-        surface: Colors.white,
-        onSurface: ink,
-      ),
-      scaffoldBackgroundColor: paper,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: paper,
-        foregroundColor: ink,
-        centerTitle: false,
-        scrolledUnderElevation: 0,
-        titleTextStyle: TextStyle(
-          fontSize: 19,
-          fontWeight: FontWeight.w700,
-          color: ink,
+  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
+    valueListenable: participantLanguage,
+    builder: (_, code, child) => MaterialApp(
+      locale: Locale(code ?? 'en'),
+      supportedLocales: [for (final code in languages.keys) Locale(code)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      title: 'SDU Health Capital',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: pine,
+          primary: pine,
+          surface: Colors.white,
+          onSurface: ink,
+        ),
+        scaffoldBackgroundColor: paper,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: paper,
+          foregroundColor: ink,
+          centerTitle: false,
+          scrolledUnderElevation: 0,
+          titleTextStyle: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: ink,
+          ),
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+          ),
+          filled: true,
+          fillColor: Colors.white,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
         ),
       ),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
-      ),
+      home: chooseLanguage && code == null
+          ? const LanguagePicker()
+          : Home(vault: vault, chooseLanguage: chooseLanguage, send: send),
     ),
-    home: Home(vault: vault),
   );
 }

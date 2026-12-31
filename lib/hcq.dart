@@ -1,5 +1,7 @@
 import 'package:twelve_cdt/response_history.dart';
 
+import 'package:twelve_cdt/language.dart';
+
 import 'types.dart';
 
 part 'hcq_instrument.dart';
@@ -7,28 +9,35 @@ part 'hcq_instrument.dart';
 const hcqVersion = 'HCQ-2026-1829250-s001-en-v1';
 
 class HcqSection {
-  const HcqSection(this.title, this.intro, this.items);
-  final String title, intro;
+  const HcqSection(this._title, this._intro, this.items);
+  final String _title, _intro;
+  int get _index => int.parse(items.first.id.split('.').first) - 1;
+  String get title => wordingFor('section.$_index', _title);
+  String get intro => wordingFor('intro.$_index', _intro);
   final List<HcqItem> items;
 }
 
 class HcqItem {
   const HcqItem(
     this.id,
-    this.label,
-    this.options, {
+    this._label,
+    this._options, {
     this.multiple = false,
     this.other,
   });
-  final String id, label;
-  final List<String> options;
+  final String id, _label;
+  final List<String> _options;
+  String get label => wordingFor('q.$id', _label);
+  List<String> get options => [
+    for (final (i, option) in _options.indexed) wordingFor('o.$id.$i', option),
+  ];
   final bool multiple;
   final int? other;
-  bool get numeric => options.isEmpty && id != '1.1';
+  bool get numeric => _options.isEmpty && id != '1.1';
   bool get count => id == '2.5' || id == '2.6';
 
   bool valid(dynamic answer) {
-    if (options.isEmpty) {
+    if (_options.isEmpty) {
       if (answer is! String || answer.trim().isEmpty || answer.length > 100) {
         return false;
       }
@@ -48,7 +57,7 @@ class HcqItem {
         (!multiple && picks.length != 1)) {
       return false;
     }
-    if (picks.any((n) => n is! int || n < 0 || n >= options.length) ||
+    if (picks.any((n) => n is! int || n < 0 || n >= _options.length) ||
         picks.toSet().length != picks.length) {
       return false;
     }

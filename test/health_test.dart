@@ -70,6 +70,7 @@ void main() {
       await tap('Start questionnaire');
       await tap('Male');
       await tap('Next section');
+      await tap('Skip remaining questions');
       await t.pageBack();
       await t.pumpAndSettle();
       await tap('Draw my circles');
@@ -251,6 +252,7 @@ void main() {
     await tap('Male');
     await tap('Female');
     await tap('Next section');
+    await tap('Skip remaining questions');
     final choice = find.byType(CheckboxListTile).first;
     await t.ensureVisible(choice);
     await t.pumpAndSettle();
@@ -258,8 +260,10 @@ void main() {
     await t.pumpAndSettle();
     for (int i = 0; i < 4; i++) {
       await tap('Next section');
+      await tap('Skip remaining questions');
     }
     await tap('Review answers');
+    await tap('Skip remaining questions');
     await tap('Save answers');
     expect(vault.saved.length, 1);
     final edits = (vault.saved.single['history']['events'] as List).where(

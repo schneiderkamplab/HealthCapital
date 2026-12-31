@@ -1,3 +1,4 @@
+import 'package:twelve_cdt/language.dart';
 import 'package:flutter/material.dart';
 
 import 'chat_settings.dart';
@@ -21,9 +22,11 @@ class ChatTopics extends StatefulWidget {
   State<ChatTopics> createState() => _TopicsState();
 }
 
+typedef _Source = ({Data entry, List<String> facts, bool written});
+
 class _TopicsState extends State<ChatTopics> {
   final selected = <String>{};
-  final sources = <MapEntry<Data, List<String>>>[];
+  final sources = <_Source>[];
   ChatProfile? profile;
   @override
   void initState() {
@@ -35,10 +38,10 @@ class _TopicsState extends State<ChatTopics> {
       if (list.isEmpty) continue;
       final item = list.contains(widget.focus) ? widget.focus! : list.first;
       final facts = summaries(item);
-      sources.add(MapEntry(item, facts));
+      sources.add((entry: item, facts: facts, written: false));
       final text = writtenResponses(item);
       if (text.isNotEmpty) {
-        sources.add(MapEntry(item, text));
+        sources.add((entry: item, facts: text, written: true));
         if (widget.focus == null || widget.focus == item) selected.addAll(text);
       }
       if (widget.focus == null || widget.focus == item) selected.addAll(facts);
@@ -80,8 +83,8 @@ class _TopicsState extends State<ChatTopics> {
     );
   }
 
-  Widget source(MapEntry<Data, List<String>> group) {
-    final e = group.key, facts = group.value;
+  Widget source(_Source group) {
+    final e = group.entry, facts = group.facts;
     final picked = facts.where(selected.contains).length;
     return Card(
       elevation: 0,
@@ -104,16 +107,18 @@ class _TopicsState extends State<ChatTopics> {
                 }),
         ),
         title: Text(
-          facts.isNotEmpty && isWritten(facts.first)
-              ? (e.containsKey('circles') ? 'Drawing note' : 'HCQ write-ins')
+          group.written
+              ? (e.containsKey('circles')
+                    ? tr('Drawing note')
+                    : tr('HCQ write-ins'))
               : e.containsKey('circles')
-              ? '12-CDT priorities'
-              : 'HCQ responses',
+              ? tr('12-CDT priorities')
+              : tr('HCQ responses'),
         ),
         subtitle: Text(
           facts.isEmpty
-              ? 'No shareable answers in this entry'
-              : '${e['inProgress'] == true ? "In progress · " : ""}${e['date']} · $picked of ${facts.length} selected',
+              ? tr('No shareable answers in this entry')
+              : '${e['inProgress'] == true ? "${tr('In progress')} · " : ""}${e['date']} · ${tr('{0} of {1} selected', [picked, facts.length])}',
         ),
         children: [
           for (final f in facts)
@@ -137,7 +142,7 @@ class _TopicsState extends State<ChatTopics> {
   Widget build(BuildContext context) {
     final ready = profile?.ready == true;
     return Scaffold(
-      appBar: AppBar(title: const Text('Talk it through')),
+      appBar: AppBar(title: Text(tr('Talk it through'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -149,10 +154,10 @@ class _TopicsState extends State<ChatTopics> {
                 : start,
             child: Text(
               !ready
-                  ? 'Open chat settings'
+                  ? tr('Open chat settings')
                   : profile!.remote
-                  ? 'Start UCloud AI chat'
-                  : 'Start private chat',
+                  ? tr('Start UCloud AI chat')
+                  : tr('Start private chat'),
             ),
           ),
         ),
@@ -171,26 +176,32 @@ class _TopicsState extends State<ChatTopics> {
                         ? Icons.cloud_outlined
                         : Icons.devices,
                   ),
-                  title: Text(profile?.status ?? 'Checking chat settings…'),
+                  title: Text(profile?.status ?? tr('Checking chat settings…')),
                   trailing: const Icon(Icons.settings_outlined),
                   onTap: configure,
                 ),
                 if (sources.isNotEmpty)
                   Text(
-                    'What should we discuss?',
+                    tr('What should we discuss?'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 const SizedBox(height: 8),
                 if (sources.isNotEmpty)
                   Text(
                     profile?.remote == true
-                        ? 'UCloud AI receives selected items, including any selected notes and write-ins, when you send a message.'
-                        : 'Expand a section to choose individual answers. Notes and write-ins can be selected separately.',
+                        ? tr(
+                            'UCloud AI receives selected items, including any selected notes and write-ins, when you send a message.',
+                          )
+                        : tr(
+                            'Expand a section to choose individual answers. Notes and write-ins can be selected separately.',
+                          ),
                   ),
                 for (final group in sources) source(group),
                 if (selected.isEmpty)
-                  const Text(
-                    'Start without sharing assessment answers. You can add them later.',
+                  Text(
+                    tr(
+                      'Start without sharing assessment answers. You can add them later.',
+                    ),
                   ),
               ],
             ),

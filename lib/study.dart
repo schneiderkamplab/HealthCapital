@@ -1,3 +1,5 @@
+import 'package:twelve_cdt/language.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -32,8 +34,8 @@ Uri fileDrop(String share, String filename) {
       u.hasFragment ||
       m == null ||
       !RegExp(r'^[a-zA-Z0-9_-]+\.json$').hasMatch(filename)) {
-    throw const Problem(
-      'Use the original HTTPS File Drop link from nextcloud.sdu.dk.',
+    throw Problem(
+      tr('Use the original HTTPS File Drop link from nextcloud.sdu.dk.'),
     );
   }
   return Uri.https(
@@ -86,7 +88,7 @@ class Submission {
     List<Data> transcript = const [],
   }) {
     if (items.isEmpty && transcript.isEmpty) {
-      throw const Problem('Select an entry first.');
+      throw Problem(tr('Select an entry first.'));
     }
     Object? filterAnswer(dynamic v) =>
         v is Data && !includeText ? {'selected': v['selected']} : v;
@@ -102,7 +104,7 @@ class Submission {
           ...extra,
         };
         if (!validDrawing(response, allowPartial: true)) {
-          throw const Problem('Invalid drawing.');
+          throw Problem(tr('Invalid drawing.'));
         }
         records.add({
           'instrument': usesExplicitZero(response)
@@ -127,7 +129,7 @@ class Submission {
           'answers': answers,
           ...extra,
         })) {
-          throw const Problem('Invalid questionnaire.');
+          throw Problem(tr('Invalid questionnaire.'));
         }
         records.add({
           'instrument': hcqVersion,
@@ -149,13 +151,13 @@ class Submission {
     }
     if (transcript.isNotEmpty) {
       if (transcript.length.isOdd) {
-        throw const Problem('Finish the reply first.');
+        throw Problem(tr('Finish the reply first.'));
       }
       final turns = <Data>[];
       for (final (i, m) in transcript.indexed) {
         final role = i.isEven ? 'user' : 'assistant';
         if (m['role'] != role || m['content'] is! String) {
-          throw const Problem('Unexpected chat format.');
+          throw Problem(tr('Unexpected chat format.'));
         }
         turns.add({'role': role, 'content': m['content']});
       }
@@ -188,20 +190,27 @@ Future<void> sendStudy(Submission upload, String password) async {
         .timeout(const Duration(seconds: 60));
     if (res.statusCode != 201) {
       throw Problem(switch (res.statusCode) {
-        401 || 403 => 'Check the File Drop link, permissions and password.',
-        412 =>
+        401 || 403 => tr('Check the File Drop link, permissions and password.'),
+        412 => tr(
           'This file already exists. Ask the study team to verify receipt.',
-        _ =>
-          'Upload not confirmed (HTTP ${res.statusCode}). Verify receipt before trying again.',
+        ),
+        _ => tr(
+          "Upload not confirmed (HTTP {0}). Verify receipt before trying again.",
+          [res.statusCode],
+        ),
       });
     }
   } on Problem {
     rethrow;
   } catch (_) {
-    throw const Problem(
+    throw Problem(
       kIsWeb
-          ? 'Upload unconfirmed. The server may block browser uploads. Check with the study team before retrying.'
-          : 'Could not confirm upload. Check with the study team before retrying.',
+          ? tr(
+              'Upload unconfirmed. The server may block browser uploads. Check with the study team before retrying.',
+            )
+          : tr(
+              'Could not confirm upload. Check with the study team before retrying.',
+            ),
     );
   } finally {
     http.cancel();

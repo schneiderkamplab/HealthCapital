@@ -1,3 +1,5 @@
+import 'package:twelve_cdt/language.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -50,7 +52,7 @@ List<Data?> geometry(Data drawing) =>
     (drawing['circles'] as List).cast<Data?>();
 
 String _zeroLabel(bool it) =>
-    it ? 'Non è importante per me' : 'Not important to me';
+    it ? 'Non è importante per me' : tr('Not important to me');
 
 class DrawingReport extends StatelessWidget {
   const DrawingReport(this.circles, this.it, {super.key});
@@ -69,11 +71,13 @@ class DrawingReport extends StatelessWidget {
         Text(
           it
               ? 'Disegno parziale · $answered/12'
-              : 'Partial drawing · $answered of 12',
+              : tr("Partial drawing · {0} of 12", [answered]),
           style: heading,
         ),
         Text(
-          it ? 'Risorse senza ordine di priorità' : 'Left blank and unranked',
+          it
+              ? 'Risorse senza ordine di priorità'
+              : tr('Left blank and unranked'),
           style: strong,
         ),
         Text(
@@ -93,13 +97,15 @@ class DrawingReport extends StatelessWidget {
         Text(
           it
               ? 'Ordine per area · A parità di area il posto è condiviso.'
-              : 'Ranked by area · Equal sizes share a rank.',
+              : tr('Ranked by area · Equal sizes share a rank.'),
           style: strong,
         ),
         Text(
           it
               ? 'Percentuali dell’area totale dei cerchi disegnati. Indicano importanza personale, non disponibilità o rischio.'
-              : 'Shares of the drawn shapes’ combined area reflect personal importance, not access or risk.',
+              : tr(
+                  'Shares of the drawn shapes’ combined area reflect personal importance, not access or risk.',
+                ),
           style: small,
         ),
       ],
@@ -398,7 +404,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
           children: [
             if (widget.allowAdvance) ...[
               Semantics(
-                label: t('Auto-advance', 'Avanza automaticamente'),
+                label: t(tr('Auto-advance'), 'Avanza automaticamente'),
                 child: Switch.adaptive(
                   key: const ValueKey('auto-advance'),
                   value: autoAdvance,
@@ -412,21 +418,21 @@ class _PriorityEditorState extends State<PriorityEditor> {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  t('Auto-advance', 'Avanza automaticamente'),
+                  t(tr('Auto-advance'), 'Avanza automaticamente'),
                   style: small,
                 ),
               ),
             ] else
               Expanded(
                 child: Text(
-                  autoAdvance ? "Auto-advance on" : "Auto-advance off",
+                  autoAdvance ? tr("Auto-advance on") : tr("Auto-advance off"),
                   style: small,
                 ),
               ),
             if (previous != null)
               IconButton(
                 tooltip: t(
-                  'Edit previous · ${_resource(previous, widget.it)}',
+                  tr("Edit previous · {0}", [_resource(previous, widget.it)]),
                   'Modifica precedente · ${_resource(previous, widget.it)}',
                 ),
                 icon: const Icon(Icons.undo_rounded),
@@ -472,7 +478,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
       appBar: AppBar(
         title: Text(
           preview
-              ? t('Review · 12-CDT', 'Riepilogo · 12-CDT')
+              ? t(tr('Review · 12-CDT'), 'Riepilogo · 12-CDT')
               : widget.guideBuilder != null && viewport.width < 480
               ? '12-CDT'
               : '12-CDT · $count / 12',
@@ -484,12 +490,12 @@ class _PriorityEditorState extends State<PriorityEditor> {
               count < circles.length)
             TextButton(
               onPressed: () => setState(() => preview = true),
-              child: Text(t('Review', 'Rivedi')),
+              child: Text(t(tr('Review'), 'Rivedi')),
             ),
           if (!preview && widget.guideBuilder != null) guideButton(),
           if (!preview)
             IconButton(
-              tooltip: t('Full screen', 'Schermo intero'),
+              tooltip: t(tr('Full screen'), 'Schermo intero'),
               icon: const Icon(Icons.fullscreen),
               onPressed: () => setState(() => expanded = true),
             ),
@@ -563,7 +569,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
   }
 
   Widget resourcesButton() => IconButton(
-    tooltip: t('All 12 resources', 'Tutte le 12 risorse'),
+    tooltip: t(tr('All 12 resources'), 'Tutte le 12 risorse'),
     icon: const Icon(Icons.format_list_numbered),
     onPressed: () async {
       final pick = await showModalBottomSheet<int>(
@@ -588,7 +594,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
                         Icon(
                           Icons.check,
                           color: pine,
-                          semanticLabel: t('Complete', 'Completato'),
+                          semanticLabel: t(tr('Complete'), 'Completato'),
                         ),
                       _HelpButton(i, widget.it),
                     ],
@@ -606,7 +612,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
   Widget guideButton() {
     void toggle() => setState(() => guiding = !guiding);
     final icon = Icon(guiding ? Icons.chat_bubble : Icons.chat_bubble_outline);
-    final label = guiding ? 'Hide chat' : 'Guided chat';
+    final label = guiding ? tr('Hide chat') : tr('Guided chat');
     return MediaQuery.sizeOf(context).width >= 720
         ? TextButton.icon(onPressed: toggle, icon: icon, label: Text(label))
         : IconButton(tooltip: label, onPressed: toggle, icon: icon);
@@ -685,8 +691,8 @@ class _PriorityEditorState extends State<PriorityEditor> {
         appBar: AppBar(
           leading: IconButton(
             tooltip: guiding
-                ? 'Back to drawing'
-                : t('Exit full screen', 'Esci da schermo intero'),
+                ? tr('Back to drawing')
+                : t(tr('Exit full screen'), 'Esci da schermo intero'),
             icon: Icon(guiding ? Icons.arrow_back : Icons.fullscreen_exit),
             onPressed: leave,
           ),
@@ -695,7 +701,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
             if (widget.guideBuilder != null) guideButton(),
             _HelpButton(index, widget.it),
             IconButton(
-              tooltip: t('Clear shape', 'Cancella forma'),
+              tooltip: t(tr('Clear shape'), 'Cancella forma'),
               onPressed:
                   circles[index] == null || isNotImportant(circles[index])
                   ? null
@@ -704,8 +710,8 @@ class _PriorityEditorState extends State<PriorityEditor> {
             ),
             IconButton(
               tooltip: count == circles.length
-                  ? t('Review drawing', 'Rivedi disegno')
-                  : t('Next circle', 'Cerchio successivo'),
+                  ? t(tr('Review drawing'), 'Rivedi disegno')
+                  : t(tr('Next circle'), 'Cerchio successivo'),
               onPressed: circles[index] == null ? null : advance,
               icon: Icon(
                 count == circles.length ? Icons.done : Icons.arrow_forward,
@@ -740,11 +746,13 @@ class _PriorityEditorState extends State<PriorityEditor> {
                   child: Text(
                     retry
                         ? t(
-                            'Close the loop and try again.',
+                            tr('Close the loop and try again.'),
                             'Chiudi la forma e riprova.',
                           )
                         : t(
-                            'Draw with one finger. Pinch or slide with two.',
+                            tr(
+                              'Draw with one finger. Pinch or slide with two.',
+                            ),
                             'Disegna con un dito. Usa due dita per zoom e spostamento.',
                           ),
                     style: small,
@@ -779,7 +787,9 @@ class _PriorityEditorState extends State<PriorityEditor> {
                 if (retry)
                   Text(
                     t(
-                      'Try again with one closed loop. Avoid crossing your own line.',
+                      tr(
+                        'Try again with one closed loop. Avoid crossing your own line.',
+                      ),
                       'Riprova con una forma chiusa senza incrociare il tratto.',
                     ),
                     style: TextStyle(
@@ -793,13 +803,13 @@ class _PriorityEditorState extends State<PriorityEditor> {
                         ? null
                         : clear,
                     icon: const Icon(Icons.delete_outline),
-                    label: Text(t('Clear shape', 'Cancella forma')),
+                    label: Text(t(tr('Clear shape'), 'Cancella forma')),
                   )
                 else
                   Row(
                     children: [
                       IconButton(
-                        tooltip: t('Clear circle', 'Cancella cerchio'),
+                        tooltip: t(tr('Clear circle'), 'Cancella cerchio'),
                         onPressed: current == null || isNotImportant(current)
                             ? null
                             : clear,
@@ -846,8 +856,8 @@ class _PriorityEditorState extends State<PriorityEditor> {
                     onPressed: current == null ? null : advance,
                     child: Text(
                       all
-                          ? t('Review drawing', 'Rivedi disegno')
-                          : t('Next circle', 'Cerchio successivo'),
+                          ? t(tr('Review drawing'), 'Rivedi disegno')
+                          : t(tr('Next circle'), 'Cerchio successivo'),
                     ),
                   ),
                 ),
@@ -866,12 +876,12 @@ class _PriorityEditorState extends State<PriorityEditor> {
           ButtonSegment(
             value: false,
             icon: const Icon(Icons.circle_outlined),
-            label: Text(t('Circle', 'Cerchio')),
+            label: Text(t(tr('Circle'), 'Cerchio')),
           ),
           ButtonSegment(
             value: true,
             icon: const Icon(Icons.gesture),
-            label: Text(t('Freehand', 'A mano libera')),
+            label: Text(t(tr('Freehand'), 'A mano libera')),
           ),
         ],
         selected: {freehand},
@@ -886,11 +896,15 @@ class _PriorityEditorState extends State<PriorityEditor> {
     Text(
       freehand
           ? t(
-              'Draw a closed loop. Larger means more important to your health. Shapes may overlap.',
+              tr(
+                'Draw a closed loop. Larger means more important to your health. Shapes may overlap.',
+              ),
               'Disegna un cerchio in un solo tratto con dito, mouse o penna. Chiudilo vicino alla partenza. Un’area maggiore indica più importanza. Puoi sovrapporre le forme.',
             )
           : t(
-              'Drag from the centre or use the slider. Larger means more important to your health. Circles may overlap.',
+              tr(
+                'Drag from the centre or use the slider. Larger means more important to your health. Circles may overlap.',
+              ),
               'Trascina dal centro al bordo o usa il cursore. Un’area maggiore indica più importanza. I cerchi possono sovrapporsi.',
             ),
       style: small,
@@ -902,7 +916,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
   List<Widget> resourcePicker({required bool named}) => [
     gap,
     if (named) ...[
-      Text(t('Resources', 'Risorse'), style: strong),
+      Text(t(tr('Resources'), 'Risorse'), style: strong),
       const SizedBox(height: 6),
     ],
     _ResourcePicker(
@@ -917,14 +931,14 @@ class _PriorityEditorState extends State<PriorityEditor> {
     if (!named)
       Text(
         t(
-          'Select a number to redraw it. Underlined numbers are complete.',
+          tr('Select a number to redraw it. Underlined numbers are complete.'),
           'Seleziona un numero per ridisegnarlo. I numeri sottolineati sono completi.',
         ),
         style: small,
       ),
     Text(
       t(
-        'Digital adaptation of Beltoft et al. (2026)',
+        tr('Digital adaptation of Beltoft et al. (2026)'),
         'Adattamento digitale di Beltoft et al. (2026)',
       ),
       style: small,
@@ -950,7 +964,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
                 icon: const Icon(Icons.undo_rounded),
                 label: Text(
                   t(
-                    'Edit last · ${_resource(index, widget.it)}',
+                    tr("Edit last · {0}", [_resource(index, widget.it)]),
                     'Modifica ultimo · ${_resource(index, widget.it)}',
                   ),
                 ),
@@ -965,7 +979,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
               }),
               child: Text(
                 t(
-                  'Continue drawing · ${12 - count} left',
+                  tr("Continue drawing · {0} left", [12 - count]),
                   'Continua · ne mancano ${12 - count}',
                 ),
               ),
@@ -981,7 +995,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
             maxLines: 3,
             decoration: InputDecoration(
               labelText: t(
-                'What should we know? (optional)',
+                tr('What should we know? (optional)'),
                 'Cosa vuoi aggiungere? (facoltativo)',
               ),
             ),
@@ -989,16 +1003,26 @@ class _PriorityEditorState extends State<PriorityEditor> {
           Text(
             widget.connected
                 ? t(
-                    'Saving shares this drawing, note and edit history with your care team.',
+                    tr(
+                      'Saving shares this drawing, note and edit history with your care team.',
+                    ),
                     'Il disegno, la nota e la cronologia saranno condivisi con il team.',
                   )
                 : widget.demo
-                ? t('Saved only in this demo.', 'Salvato solo in questa demo.')
-                : t('Saved on this device.', 'Salvato su questo dispositivo.'),
+                ? t(
+                    tr('Saved only in this demo.'),
+                    'Salvato solo in questa demo.',
+                  )
+                : t(
+                    tr('Saved on this device.'),
+                    'Salvato su questo dispositivo.',
+                  ),
           ),
           Text(
             t(
-              'Timing and earlier shapes are saved with the drawing. Edit history stays out of chat.',
+              tr(
+                'Timing and earlier shapes are saved with the drawing. Edit history stays out of chat.',
+              ),
               'Orari e forme precedenti vengono salvati. Note e cronologia sono escluse dalla chat.',
             ),
             style: small,
@@ -1014,15 +1038,15 @@ class _PriorityEditorState extends State<PriorityEditor> {
             }),
             child: Text(
               count < circles.length
-                  ? t('Save partial drawing', 'Salva disegno parziale')
+                  ? t(tr('Save partial drawing'), 'Salva disegno parziale')
                   : widget.connected
-                  ? t('Save and share', 'Salva e condividi')
-                  : t('Save drawing', 'Salva disegno'),
+                  ? t(tr('Save and share'), 'Salva e condividi')
+                  : t(tr('Save drawing'), 'Salva disegno'),
             ),
           ),
           OutlinedButton(
             onPressed: () => setState(() => preview = false),
-            child: Text(t('Edit circles', 'Modifica cerchi')),
+            child: Text(t(tr('Edit circles'), 'Modifica cerchi')),
           ),
         ],
       ),

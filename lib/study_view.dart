@@ -1,3 +1,4 @@
+import 'package:twelve_cdt/language.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -85,7 +86,7 @@ class _StudyViewState extends State<StudyView> {
         setState(
           () => error = e is Problem
               ? e.message
-              : 'Could not update the stored link.',
+              : tr('Could not update the stored link.'),
         );
       }
     }
@@ -136,10 +137,12 @@ class _StudyViewState extends State<StudyView> {
       password.clear();
     } catch (e) {
       error = uploaded
-          ? 'Uploaded. Unlock device storage and retry archiving. The upload will not repeat.'
+          ? tr(
+              'Uploaded. Unlock device storage and retry archiving. The upload will not repeat.',
+            )
           : e is Problem
           ? e.message
-          : 'Could not confirm upload.';
+          : tr('Could not confirm upload.');
     }
     if (mounted) setState(() => busy = false);
   }
@@ -170,46 +173,56 @@ class _StudyViewState extends State<StudyView> {
               children: [
                 if (done) ...[
                   const Icon(Icons.check_circle_outline, size: 48),
-                  const Text(
-                    'File created on SDU Nextcloud',
+                  Text(
+                    tr('File created on SDU Nextcloud'),
                     textAlign: TextAlign.center,
                   ),
                   SelectableText(
-                    '${review!.filename}\nChecksum prefix: ${review!.receipt}',
+                    tr("{0}\nChecksum prefix: {1}", [
+                      review!.filename,
+                      review!.receipt,
+                    ]),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 18),
                   FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Done'),
+                    child: Text(tr('Done')),
                   ),
                 ] else if (uploaded) ...[
-                  Text(error ?? 'Saving to archive…'),
+                  Text(error ?? tr('Saving to archive…')),
                   FilledButton(
                     onPressed: busy ? null : confirm,
-                    child: const Text('Retry archiving'),
+                    child: Text(tr('Retry archiving')),
                   ),
                 ] else if (review == null) ...[
                   Text(
-                    'Choose entries',
+                    tr('Choose entries'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  const Text(
-                    'Optional study submission. Use fictional data and a File Drop supplied by your study team. Everything below is selected by default. Uncheck anything you wish to keep private.',
+                  Text(
+                    tr(
+                      'Optional study submission. Use fictional data and a File Drop supplied by your study team. Everything below is selected by default. Uncheck anything you wish to keep private.',
+                    ),
                   ),
                   if (widget.afterUpload != null)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 10),
                       child: Text(
-                        'After upload, the complete response stays in Archive on this device, including items you leave out of the upload.',
+                        tr(
+                          'After upload, the complete response stays in Archive on this device, including items you leave out of the upload.',
+                        ),
                       ),
                     ),
                   if (widget.transcript.isNotEmpty)
                     CheckboxListTile(
                       value: includeChat,
-                      title: const Text('This on-device chat'),
+                      title: Text(tr('This on-device chat')),
                       subtitle: Text(
-                        '${widget.transcript.length} messages in full, including anything you typed. The hidden prompt is excluded.',
+                        tr(
+                          "{0} messages in full, including anything you typed. The hidden prompt is excluded.",
+                          [widget.transcript.length],
+                        ),
                       ),
                       onChanged: (v) => setState(() => includeChat = v!),
                     ),
@@ -218,12 +231,12 @@ class _StudyViewState extends State<StudyView> {
                       value: selected.contains(entry),
                       title: Text(
                         entry.containsKey('circles')
-                            ? '12-CDT drawing'
-                            : 'HCQ responses',
+                            ? tr('12-CDT drawing')
+                            : tr('HCQ responses'),
                       ),
                       subtitle: Text(
                         !canShare(entry)
-                            ? 'Add a valid response before sharing'
+                            ? tr('Add a valid response before sharing')
                             : '${entry['inProgress'] == true ? "In progress · " : ""}${entry['date']}',
                       ),
                       onChanged: !canShare(entry)
@@ -240,40 +253,42 @@ class _StudyViewState extends State<StudyView> {
                   if (hasHistory)
                     CheckboxListTile(
                       value: includeHistory,
-                      title: const Text('Include response history'),
-                      subtitle: const Text(
-                        'Timestamps, previous answers, cleared entries and earlier drawings. ID and write-in choices also apply to history.',
+                      title: Text(tr('Include response history')),
+                      subtitle: Text(
+                        tr(
+                          'Timestamps, previous answers, cleared entries and earlier drawings. ID and write-in choices also apply to history.',
+                        ),
                       ),
                       onChanged: (v) => setState(() => includeHistory = v!),
                     ),
                   if (selected.any((e) => localDiscussions(e).isNotEmpty))
                     CheckboxListTile(
                       value: includeGuidedChats,
-                      title: const Text('Include on-device guided chats'),
-                      subtitle: const Text(
-                        'Includes everything typed in these chats and reply times. UCloud AI chats are excluded.',
+                      title: Text(tr('Include on-device guided chats')),
+                      subtitle: Text(
+                        tr(
+                          'Includes everything typed in these chats and reply times. UCloud AI chats are excluded.',
+                        ),
                       ),
                       onChanged: (v) => setState(() => includeGuidedChats = v!),
                     ),
                   if (hasId)
                     CheckboxListTile(
                       value: id,
-                      title: const Text('Include participant ID'),
+                      title: Text(tr('Include participant ID')),
                       onChanged: (v) => setState(() => id = v!),
                     ),
                   if (selected.isNotEmpty)
                     CheckboxListTile(
                       value: text,
-                      title: const Text(
-                        'Include assessment notes and write-ins',
-                      ),
+                      title: Text(tr('Include assessment notes and write-ins')),
                       onChanged: (v) => setState(() => text = v!),
                     ),
                   const SizedBox(height: 14),
                   if (!savedLink)
-                    field('SDU File Drop link', link)
+                    field(tr('SDU File Drop link'), link)
                   else
-                    const Text('Saved SDU File Drop · nextcloud.sdu.dk'),
+                    Text(tr('Saved SDU File Drop · nextcloud.sdu.dk')),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -283,49 +298,58 @@ class _StudyViewState extends State<StudyView> {
                       ),
                       label: Text(
                         savedLink
-                            ? 'Forget saved link'
+                            ? tr('Forget saved link')
                             : kIsWeb
-                            ? 'Remember link until reload'
-                            : 'Remember link on this device',
+                            ? tr('Remember link until reload')
+                            : tr('Remember link on this device'),
                       ),
                     ),
                   ),
-                  field('Share password if required', password),
-                  const Text(
-                    'Use the share password only. Never enter your SDU account password. The password is cleared when you leave.',
+                  field(tr('Share password if required'), password),
+                  Text(
+                    tr(
+                      'Use the share password only. Never enter your SDU account password. The password is cleared when you leave.',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: selected.isEmpty && !includeChat
                         ? null
                         : prepare,
-                    child: const Text('Review upload'),
+                    child: Text(tr('Review upload')),
                   ),
                 ] else ...[
                   Text(
-                    'Confirm submission',
+                    tr('Confirm submission'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   Text(
-                    '${selected.length + (includeChat ? 1 : 0)} selected · ${review!.destination.host}',
+                    tr("{0} selected · {1}", [
+                      selected.length + (includeChat ? 1 : 0),
+                      review!.destination.host,
+                    ]),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'The recipient can read this JSON file. It may contain sensitive health and demographic information. Deleting your local entries will not recall it. Confirm the study link with your team first.',
+                  Text(
+                    tr(
+                      'The recipient can read this JSON file. It may contain sensitive health and demographic information. Deleting your local entries will not recall it. Confirm the study link with your team first.',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   if (includeChat)
-                    const Text('Includes the full local conversation.'),
+                    Text(tr('Includes the full local conversation.')),
                   if (includeHistory && hasHistory)
-                    const Text(
-                      'Includes response times and earlier versions, even those later cleared.',
+                    Text(
+                      tr(
+                        'Includes response times and earlier versions, even those later cleared.',
+                      ),
                     ),
-                  if (id && hasId) const Text('Includes participant ID.'),
+                  if (id && hasId) Text(tr('Includes participant ID.')),
                   if (text && selected.isNotEmpty)
-                    const Text('Includes any assessment notes or write-ins.'),
+                    Text(tr('Includes any assessment notes or write-ins.')),
                   SelectableText(review!.filename),
                   ExpansionTile(
-                    title: const Text('Exact file contents'),
+                    title: Text(tr('Exact file contents')),
                     children: [SelectableText(review!.json)],
                   ),
                   const SizedBox(height: 12),
@@ -335,14 +359,14 @@ class _StudyViewState extends State<StudyView> {
                     FilledButton.icon(
                       onPressed: confirm,
                       icon: const Icon(Icons.cloud_upload_outlined),
-                      label: const Text('Confirm upload to SDU Nextcloud'),
+                      label: Text(tr('Confirm upload to SDU Nextcloud')),
                     ),
                     OutlinedButton(
                       onPressed: () => setState(() {
                         review = null;
                         error = null;
                       }),
-                      child: const Text('Back to selection'),
+                      child: Text(tr('Back to selection')),
                     ),
                   ],
                 ],

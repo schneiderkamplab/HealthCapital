@@ -1,7 +1,13 @@
 part of 'main.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.vault, this.send = sendStudy});
+  const Home({
+    super.key,
+    required this.vault,
+    this.send = sendStudy,
+    this.chooseLanguage = false,
+  });
+  final bool chooseLanguage;
   final Vault vault;
   final Future<void> Function(Submission, String) send;
   @override
@@ -24,7 +30,7 @@ class _HomeState extends State<Home> {
   Future<void> markFinished(Data item) async {
     if (!await store(updated(item, {...item, 'finished': true})) && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save this response.')),
+        SnackBar(content: Text(tr('Could not save this response.'))),
       );
     }
   }
@@ -51,11 +57,15 @@ class _HomeState extends State<Home> {
       } catch (_) {
         if (!draftError && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
                 kIsWeb
-                    ? 'Save failed. Keep this tab open. Check storage space or changes in another tab.'
-                    : 'Could not save your work. Keep the app open and unlock device storage.',
+                    ? tr(
+                        'Save failed. Keep this tab open. Check storage space or changes in another tab.',
+                      )
+                    : tr(
+                        'Could not save your work. Keep the app open and unlock device storage.',
+                      ),
               ),
             ),
           );
@@ -197,7 +207,7 @@ class _HomeState extends State<Home> {
                   guideBuilder: panel,
                 ),
               )
-            : HcqEditor(it: false, draft: draft, onDraft: update),
+            : HcqEditor(draft: draft, onDraft: update),
       ),
     );
     if (!mounted) return;
@@ -220,8 +230,8 @@ class _HomeState extends State<Home> {
             SnackBar(
               content: Text(
                 drawing
-                    ? 'Drawing saved on this device'
-                    : 'Answers saved on this device',
+                    ? tr('Drawing saved on this device')
+                    : tr('Answers saved on this device'),
               ),
             ),
           );
@@ -233,18 +243,20 @@ class _HomeState extends State<Home> {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          title: const Text('Could not save'),
-          content: const Text(
-            'Unlock device storage and try again. Your entry is still here.',
+          title: Text(tr('Could not save')),
+          content: Text(
+            tr(
+              'Unlock device storage and try again. Your entry is still here.',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Keep editing later'),
+              child: Text(tr('Keep editing later')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Retry'),
+              child: Text(tr('Retry')),
             ),
           ],
         ),
@@ -260,26 +272,29 @@ class _HomeState extends State<Home> {
       MaterialPageRoute(
         builder: (ctx) => Scaffold(
           appBar: AppBar(
-            title: Text(drawing ? 'My circles' : 'My answers'),
+            title: Text(drawing ? tr('My circles') : tr('My answers')),
             actions: [
               IconButton(
-                tooltip: 'Delete this entry',
+                tooltip: tr('Delete this entry'),
                 onPressed: () async {
                   final yes = await showDialog<bool>(
                     context: ctx,
                     builder: (d) => AlertDialog(
-                      title: const Text('Delete this entry?'),
+                      title: Text(tr('Delete this entry?')),
                       content: Text(
-                        'The entry from ${item['date']} will be permanently removed from this device.',
+                        tr(
+                          "The entry from {0} will be permanently removed from this device.",
+                          [item['date']],
+                        ),
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(d),
-                          child: const Text('Keep'),
+                          child: Text(tr('Keep')),
                         ),
                         FilledButton(
                           onPressed: () => Navigator.pop(d, true),
-                          child: const Text('Delete'),
+                          child: Text(tr('Delete')),
                         ),
                       ],
                     ),
@@ -296,7 +311,7 @@ class _HomeState extends State<Home> {
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(
-                  drawing ? 'Resume drawing' : 'Resume questionnaire',
+                  drawing ? tr('Resume drawing') : tr('Resume questionnaire'),
                 ),
               ),
             gap,
@@ -306,7 +321,7 @@ class _HomeState extends State<Home> {
                 SavedDiscussions((item['guidedChats'] as List).cast<Data>()),
               if (item['note'] != '') Text(item['note']),
             ] else
-              _HcqSummary(answers: item['answers'], it: false),
+              _HcqSummary(answers: item['answers']),
             if (item['history'] != null)
               ResponseTimeline(
                 item['history'],
@@ -318,7 +333,7 @@ class _HomeState extends State<Home> {
             FilledButton.icon(
               onPressed: () => openChat(item),
               icon: const Icon(Icons.forum_outlined),
-              label: const Text('Discuss this entry'),
+              label: Text(tr('Discuss this entry')),
             ),
           ]),
         ),
@@ -332,9 +347,7 @@ class _HomeState extends State<Home> {
       final ok = await store([...entries]..remove(item));
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not delete the entry. Try again.'),
-          ),
+          SnackBar(content: Text(tr('Could not delete the entry. Try again.'))),
         );
       }
     }
@@ -394,29 +407,31 @@ class _HomeState extends State<Home> {
       actions: [
         if (book.editing == null)
           IconButton(
-            tooltip: 'Archive',
+            tooltip: tr('Archive'),
             icon: const Icon(Icons.inventory_2_outlined),
             onPressed: loading || failed || busy ? null : archive,
           ),
         IconButton(
-          tooltip: 'Settings',
+          tooltip: tr('Settings'),
           icon: const Icon(Icons.settings_outlined),
           onPressed: loading ? null : configure,
         ),
         IconButton(
-          tooltip: 'About and privacy',
+          tooltip: tr('About and privacy'),
           icon: const Icon(Icons.info_outline),
           onPressed: () => showAboutDialog(
             context: context,
             applicationName: 'SDU Health Capital',
-            applicationVersion: '0.3.0 • Research preview',
-            children: const [
+            applicationVersion: "0.4.0 • ${tr('Research preview')}",
+            children: [
               Text(
-                'Use fictional information while testing. Responses, including partial ones, are encrypted on this device. Open a saved entry to delete it. Guided chats are saved with drawings. Chat exchanges are saved with this response. Submitted versions remain in the encrypted archive. UCloud AI receives selected context and messages in remote mode. Only a confirmed submission sends records or a local transcript to SDU Nextcloud.',
+                tr(
+                  'Use fictional information while testing. Responses, including partial ones, are encrypted on this device. Open a saved entry to delete it. Guided chats are saved with drawings. Chat exchanges are saved with this response. Submitted versions remain in the encrypted archive. UCloud AI receives selected context and messages in remote mode. Only a confirmed submission sends records or a local transcript to SDU Nextcloud.',
+                ),
               ),
               gap,
               SelectableText(
-                'CPW Health Capital Questionnaire • Schneider-Kamp et al. (2026). English digital adaptation, CC BY 4.0.\nhttps://doi.org/10.3389/fpubh.2026.1829250.s001\nhttps://creativecommons.org/licenses/by/4.0/',
+                'CPW Health Capital Questionnaire • Schneider-Kamp et al. (2026). Digital adaptation, CC BY 4.0.\nhttps://doi.org/10.3389/fpubh.2026.1829250.s001\nhttps://creativecommons.org/licenses/by/4.0/',
               ),
               gap,
               SelectableText(
@@ -431,13 +446,17 @@ class _HomeState extends State<Home> {
         ? const Center(child: CircularProgressIndicator())
         : failed
         ? body([
-            const Text(
+            Text(
               kIsWeb
-                  ? 'Cannot open saved entries. Allow site storage and use a secure browser window.'
-                  : 'Unable to open saved entries. Unlock this device and try again.',
+                  ? tr(
+                      'Cannot open saved entries. Allow site storage and use a secure browser window.',
+                    )
+                  : tr(
+                      'Unable to open saved entries. Unlock this device and try again.',
+                    ),
             ),
             gap,
-            FilledButton(onPressed: load, child: const Text('Retry')),
+            FilledButton(onPressed: load, child: Text(tr('Retry'))),
           ])
         : AbsorbPointer(absorbing: busy, child: checklist()),
   );

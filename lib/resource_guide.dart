@@ -1,25 +1,42 @@
+import 'package:twelve_cdt/language.dart';
 import 'package:twelve_cdt/resource_examples.dart';
 import 'package:twelve_cdt/priorities.dart';
 
 import 'reflection.dart';
 import 'types.dart';
 
-const guidePrompt =
-    'Help me think through my remaining priorities, one at a time.';
+String get guidePrompt =>
+    tr('Help me think through my remaining priorities, one at a time.');
 
-const _questions = [
-  'How much do your relationships with friends matter to your health?',
-  'How important to your health are your relationships with family members?',
-  'How much does your family’s history of illness matter to your own health?',
-  'How important to your health is the way you and health professionals communicate with each other?',
-  'How much do government attention and support for the health care system matter to your health?',
-  'How important is it to you that information about health and illness is available when you need it?',
-  'What difference, if any, has your education made to your health?',
-  'How much does understanding another language matter to your health?',
-  'How important to your health is having digital technology available when you need it?',
-  'How much does being able to afford medicines and health care matter to your health?',
-  'How important to your health is being able to afford healthy food of good quality?',
-  'How much does your ability to handle stress matter to your health?',
+List<String> get _questions => [
+  tr('How much do your relationships with friends matter to your health?'),
+  tr(
+    'How important to your health are your relationships with family members?',
+  ),
+  tr(
+    'How much does your family’s history of illness matter to your own health?',
+  ),
+  tr(
+    'How important to your health is the way you and health professionals communicate with each other?',
+  ),
+  tr(
+    'How much do government attention and support for the health care system matter to your health?',
+  ),
+  tr(
+    'How important is it to you that information about health and illness is available when you need it?',
+  ),
+  tr('What difference, if any, has your education made to your health?'),
+  tr('How much does understanding another language matter to your health?'),
+  tr(
+    'How important to your health is having digital technology available when you need it?',
+  ),
+  tr(
+    'How much does being able to afford medicines and health care matter to your health?',
+  ),
+  tr(
+    'How important to your health is being able to afford healthy food of good quality?',
+  ),
+  tr('How much does your ability to handle stress matter to your health?'),
 ];
 
 enum GuideAction { start, next, skip, revisit, pause }
@@ -51,7 +68,7 @@ class ResourceGuide {
   int get covered => topics.length - queue.length - skipped.length;
   Iterable<int> get previous => visited.reversed.where((i) => i != current);
 
-  static final _topicsByWord = _indexTopics();
+  Map<String, Set<int>> get _topicsByWord => _indexTopics();
   static Map<String, Set<int>> _indexTopics() {
     final index = <String, Set<int>>{};
     for (final (i, label) in healthResources.indexed) {
@@ -97,6 +114,14 @@ class ResourceGuide {
 
   GuideAction? intent(String message) {
     if (!available) return null;
+    final text = message.trim().toLowerCase();
+    if (text == guidePrompt.toLowerCase()) return GuideAction.start;
+    if (active && text == tr('Next').toLowerCase()) return GuideAction.next;
+    if (active && text == tr('Skip').toLowerCase()) return GuideAction.skip;
+    if (active && text == tr('Pause guide').toLowerCase()) {
+      return GuideAction.pause;
+    }
+    if (text == tr('Resume').toLowerCase()) return GuideAction.start;
     if (revisitTarget(message) != null) return GuideAction.revisit;
     final s = message
         .toLowerCase()
@@ -145,12 +170,12 @@ class ResourceGuide {
   String navigate(GuideAction action, {int? target}) {
     if (action == GuideAction.pause) {
       active = false;
-      return 'Guide paused. You can resume here whenever you like.';
+      return tr('Guide paused. You can resume here whenever you like.');
     }
     if (action == GuideAction.revisit) {
       final i = target ?? previous.firstOrNull;
       if (i == null || !previous.contains(i)) {
-        return 'There’s no earlier resource to revisit yet.';
+        return tr('There’s no earlier resource to revisit yet.');
       }
       queue.remove(i);
       skipped.remove(i);
@@ -163,8 +188,13 @@ class ResourceGuide {
     active = queue.isNotEmpty;
     if (!active) {
       return skipped.isEmpty
-          ? 'You’ve reached the end. You can revisit a resource or return to your drawing.'
-          : 'You’ve reached the end. You skipped ${skipped.length}. Use Revisit to return to any of them.';
+          ? tr(
+              'You’ve reached the end. You can revisit a resource or return to your drawing.',
+            )
+          : tr(
+              "You’ve reached the end. You skipped {0}. Use Revisit to return to any of them.",
+              [skipped.length],
+            );
     }
     final i = current!;
     visited.remove(i);
@@ -183,7 +213,9 @@ class ResourceDiscussion {
   final _turns = <int, List<Data>>{};
   List<Data> turns(int i) => List.unmodifiable(_turns[i] ?? const <Data>[]);
   String opening(int i, {bool notImportant = false}) => notImportant
-      ? 'You marked this as “Not important to me”. You can move on or change your answer.'
+      ? tr(
+          'You marked this as “Not important to me”. You can move on or change your answer.',
+        )
       : _questions[i];
   List<Data> messages(
     int i,

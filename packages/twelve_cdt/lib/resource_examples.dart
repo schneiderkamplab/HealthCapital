@@ -1,5 +1,14 @@
+import 'package:twelve_cdt/language.dart';
+
 // Examples for reflection, not additional questionnaire items or scoring rules.
-const resourceExamples = [
+List<List<(String, String)>> get resourceExamples => [
+  for (final (i, group) in _resourceExamples.indexed)
+    [
+      for (final (j, pair) in group.indexed)
+        (wordingFor('example.${i + 1}.$j', pair.$1), pair.$2),
+    ],
+];
+const _resourceExamples = [
   [
     (
       'A friend listens when you’re worried.',
