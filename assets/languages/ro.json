@@ -371,7 +371,12 @@
     "Amendment": "Modificare",
     "In progress": "În curs",
     "{0} of {1} selected": "{0} din {1} selectate",
-    "Draft translation for review": "Traducere preliminară pentru revizuire"
+    "Draft translation for review": "Traducere preliminară pentru revizuire",
+    "Questionnaire order": "Ordinea în chestionar",
+    "Randomize sections": "Amestecă secțiunile",
+    "Randomize questions within sections": "Amestecă întrebările din fiecare secțiune",
+    "Randomize answers within questions": "Amestecă opțiunile de răspuns la fiecare întrebare",
+    "Only new questionnaires change. Each response keeps its order.": "Se aplică doar chestionarelor noi. Fiecare chestionar început își păstrează ordinea."
   },
   "questionnaire": {
     "section.0": "Despre dumneavoastră",

@@ -371,7 +371,12 @@
     "Amendment": "Modificación",
     "In progress": "En curso",
     "{0} of {1} selected": "{0} de {1} seleccionados",
-    "Draft translation for review": "Traducción provisional para revisión"
+    "Draft translation for review": "Traducción provisional para revisión",
+    "Questionnaire order": "Orden del cuestionario",
+    "Randomize sections": "Mezclar las secciones",
+    "Randomize questions within sections": "Mezclar las preguntas de cada sección",
+    "Randomize answers within questions": "Mezclar las opciones de respuesta de cada pregunta",
+    "Only new questionnaires change. Each response keeps its order.": "Solo se aplica a los cuestionarios nuevos. Cada cuestionario iniciado conserva su orden."
   },
   "questionnaire": {
     "section.0": "Sobre usted",

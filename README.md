@@ -8,6 +8,8 @@ Research preview for fictional data. This independent Flutter application uses t
 
 Choose English, Dansk, Italiano, Română, Slovenčina or Español at launch and when starting a fresh response after submission. Change language in Settings while working. Answers, drawing order and free text are retained. Earlier messages and participant text stay in their original language.
 
+In Settings → Questionnaire order, shuffle sections, questions within sections and answer options independently. All three are off by default. Display numbers follow the presentation order. Submitted responses with randomization include `questionnaireOrder.sections` (ordered groups of canonical question IDs) and `questionnaireOrder.options` (zero-based option indices in presentation order). Saved responses retain their order across restarts, language switches and amendments.
+
 When leaving a questionnaire section with missing answers, return to its first unanswered question or explicitly skip the remainder. Partial responses are allowed.
 
 Edit the six UTF-8 JSON files in [assets/languages](assets/languages). Keep question IDs, option indices, resource numbers and numbered placeholders stable. Run `flutter test test/languages_test.dart` after edits.

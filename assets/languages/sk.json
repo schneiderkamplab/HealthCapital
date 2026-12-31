@@ -371,7 +371,12 @@
     "Amendment": "Úprava",
     "In progress": "Rozpracované",
     "{0} of {1} selected": "Vybrané {0} z {1}",
-    "Draft translation for review": "Predbežný preklad na kontrolu"
+    "Draft translation for review": "Predbežný preklad na kontrolu",
+    "Questionnaire order": "Poradie v dotazníku",
+    "Randomize sections": "Náhodné poradie častí",
+    "Randomize questions within sections": "Náhodné poradie otázok v každej časti",
+    "Randomize answers within questions": "Náhodné poradie odpovedí pri každej otázke",
+    "Only new questionnaires change. Each response keeps its order.": "Platí len pre nové dotazníky. Každý začatý dotazník si zachová svoje poradie."
   },
   "questionnaire": {
     "section.0": "O vás",

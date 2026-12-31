@@ -9,13 +9,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 class DrawingSettings {
   DrawingSettings({
     this.shuffleActivities = true,
+    this.shuffleSections = false,
+    this.shuffleQuestions = false,
+    this.shuffleOptions = false,
     this.freehand = true,
     this.allowMode = true,
     this.randomize = true,
     this.advance = false,
     this.allowAdvance = true,
   });
-  bool shuffleActivities, freehand, allowMode, randomize, advance, allowAdvance;
+  bool shuffleSections,
+      shuffleQuestions,
+      shuffleOptions,
+      shuffleActivities,
+      freehand,
+      allowMode,
+      randomize,
+      advance,
+      allowAdvance;
   static const key = 'cdt.settings.v1';
   static DrawingSettings read(SharedPreferences prefs) {
     final flags = prefs.getStringList(key);
@@ -25,6 +36,9 @@ class DrawingSettings {
       );
     }
     return DrawingSettings(
+      shuffleSections: flags.length > 6 && flags[6] == 'true',
+      shuffleQuestions: flags.length > 7 && flags[7] == 'true',
+      shuffleOptions: flags.length > 8 && flags[8] == 'true',
       shuffleActivities: flags.length < 6 || flags[5] == 'true',
       freehand: flags[0] == 'true',
       allowMode: flags[1] == 'true',
@@ -43,6 +57,9 @@ class DrawingSettings {
           advance,
           allowAdvance,
           shuffleActivities,
+          shuffleSections,
+          shuffleQuestions,
+          shuffleOptions,
         ])
           flag.toString(),
       ]);
@@ -57,6 +74,9 @@ class DrawingSettingsPage extends StatefulWidget {
 
 class _SettingsState extends State<DrawingSettingsPage> {
   late final options = DrawingSettings(
+    shuffleSections: widget.initial.shuffleSections,
+    shuffleQuestions: widget.initial.shuffleQuestions,
+    shuffleOptions: widget.initial.shuffleOptions,
     shuffleActivities: widget.initial.shuffleActivities,
     freehand: widget.initial.freehand,
     allowMode: widget.initial.allowMode,
@@ -166,6 +186,31 @@ class _SettingsState extends State<DrawingSettingsPage> {
                     (v) => options.shuffleActivities = v,
                     tr(
                       'Shuffle the three activities for each new response. Submission always comes last.',
+                    ),
+                  ),
+                ]),
+                group(tr('Questionnaire order'), [
+                  option(
+                    tr('Randomize sections'),
+                    options.shuffleSections,
+                    (v) => options.shuffleSections = v,
+                  ),
+                  option(
+                    tr('Randomize questions within sections'),
+                    options.shuffleQuestions,
+                    (v) => options.shuffleQuestions = v,
+                  ),
+                  option(
+                    tr('Randomize answers within questions'),
+                    options.shuffleOptions,
+                    (v) => options.shuffleOptions = v,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      tr(
+                        'Only new questionnaires change. Each response keeps its order.',
+                      ),
                     ),
                   ),
                 ]),

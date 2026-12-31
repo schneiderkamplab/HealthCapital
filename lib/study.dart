@@ -16,6 +16,7 @@ import 'types.dart';
 import 'package:twelve_cdt/priorities.dart';
 
 import 'hcq.dart';
+import 'hcq_order.dart';
 
 const studyHost = 'nextcloud.sdu.dk';
 
@@ -133,6 +134,7 @@ class Submission {
         }
         records.add({
           'instrument': hcqVersion,
+          ...HcqOrder.restore(e).metadata,
           if (history != null)
             'history': {
               ...history as Data,

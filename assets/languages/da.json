@@ -371,7 +371,12 @@
     "Amendment": "Rettelse",
     "In progress": "I gang",
     "{0} of {1} selected": "{0} af {1} valgt",
-    "Draft translation for review": "Foreløbig oversættelse til gennemsyn"
+    "Draft translation for review": "Foreløbig oversættelse til gennemsyn",
+    "Questionnaire order": "Rækkefølge i spørgeskemaet",
+    "Randomize sections": "Bland afsnit",
+    "Randomize questions within sections": "Bland spørgsmål i hvert afsnit",
+    "Randomize answers within questions": "Bland svarmuligheder for hvert spørgsmål",
+    "Only new questionnaires change. Each response keeps its order.": "Gælder kun nye spørgeskemaer. Hver besvarelse beholder sin rækkefølge."
   },
   "questionnaire": {
     "section.0": "Om dig",

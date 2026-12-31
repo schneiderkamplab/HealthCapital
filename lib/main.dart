@@ -22,6 +22,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'chat_setup.dart';
 import 'hcq.dart';
+import 'hcq_order.dart';
 
 import 'study_view.dart';
 import 'types.dart';

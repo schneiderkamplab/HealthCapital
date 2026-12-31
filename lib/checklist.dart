@@ -92,7 +92,10 @@ extension _Checklist on _HomeState {
                             if (e['guidedChats'] != null)
                               SavedDiscussions(recordsOf(e['guidedChats'])),
                           ] else if (e.containsKey('answers'))
-                            _HcqSummary(answers: e['answers'])
+                            _HcqSummary(
+                              answers: e['answers'],
+                              order: HcqOrder.restore(e),
+                            )
                           else
                             for (final exchange in recordsOf(e['exchanges']))
                               for (final m in recordsOf(exchange['pair']))

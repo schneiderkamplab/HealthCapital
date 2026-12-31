@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sdu_health_capital/hcq.dart';
+import 'package:sdu_health_capital/hcq_order.dart';
 import 'package:sdu_health_capital/languages.dart';
 import 'package:sdu_health_capital/main.dart';
 import 'package:sdu_health_capital/reflection.dart';
@@ -182,9 +183,11 @@ void main() {
     ) async {
       await t.binding.setSurfaceSize(const Size(360, 780));
       addTearDown(() => t.binding.setSurfaceSize(null));
+      final order = HcqOrder.create(shuffleOptions: true);
       final v = Memory()
         ..saved = [
           {
+            ...order.metadata,
             'inProgress': true,
             'page': 0,
             'reviewing': false,
@@ -221,6 +224,13 @@ void main() {
       await t.tap(resume);
       await t.pumpAndSettle();
       expect(find.text(hcqQuestions['1.2']!.options.first), findsOneWidget);
+      expect(HcqOrder.restore(v.saved.single).metadata, order.metadata);
+      expect(
+        t
+            .widget<RadioListTile<int>>(find.byType(RadioListTile<int>).first)
+            .value,
+        order.choices['1.2']!.first,
+      );
       expect(v.saved.single['answers']['1.2']['selected'], [0]);
     });
   }

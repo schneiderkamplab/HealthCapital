@@ -11,9 +11,11 @@ const hcqVersion = 'HCQ-2026-1829250-s001-en-v1';
 class HcqSection {
   const HcqSection(this._title, this._intro, this.items);
   final String _title, _intro;
-  int get _index => int.parse(items.first.id.split('.').first) - 1;
-  String get title => wordingFor('section.$_index', _title);
-  String get intro => wordingFor('intro.$_index', _intro);
+  HcqSection withItems(List<HcqItem> ordered) =>
+      HcqSection(_title, _intro, ordered);
+  int get index => int.parse(items.first.id.split('.').first) - 1;
+  String get title => wordingFor('section.$index', _title);
+  String get intro => wordingFor('intro.$index', _intro);
   final List<HcqItem> items;
 }
 

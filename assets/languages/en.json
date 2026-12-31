@@ -371,7 +371,12 @@
     "Amendment": "Amendment",
     "In progress": "In progress",
     "{0} of {1} selected": "{0} of {1} selected",
-    "Draft translation for review": "Draft translation for review"
+    "Draft translation for review": "Draft translation for review",
+    "Questionnaire order": "Questionnaire order",
+    "Randomize sections": "Randomize sections",
+    "Randomize questions within sections": "Randomize questions within sections",
+    "Randomize answers within questions": "Randomize answers within questions",
+    "Only new questionnaires change. Each response keeps its order.": "Only new questionnaires change. Each response keeps its order."
   },
   "questionnaire": {
     "section.0": "About you",

@@ -83,7 +83,13 @@ void main() {
       'Save',
     ]) {
       final f = find.text(label);
-      await t.ensureVisible(f);
+      if (label != 'Save') {
+        await t.scrollUntilVisible(
+          f,
+          210,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
       await t.pumpAndSettle();
       await t.tap(f);
       await t.pumpAndSettle();

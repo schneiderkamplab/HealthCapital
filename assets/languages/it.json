@@ -371,7 +371,12 @@
     "Amendment": "Modifica",
     "In progress": "In corso",
     "{0} of {1} selected": "{0} su {1} selezionati",
-    "Draft translation for review": "Traduzione provvisoria da verificare"
+    "Draft translation for review": "Traduzione provvisoria da verificare",
+    "Questionnaire order": "Ordine del questionario",
+    "Randomize sections": "Mescola le sezioni",
+    "Randomize questions within sections": "Mescola le domande in ogni sezione",
+    "Randomize answers within questions": "Mescola le opzioni di risposta per ogni domanda",
+    "Only new questionnaires change. Each response keeps its order.": "Vale solo per i nuovi questionari. Ogni compilazione mantiene il proprio ordine."
   },
   "questionnaire": {
     "section.0": "Informazioni personali",

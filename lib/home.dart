@@ -147,7 +147,7 @@ class _HomeState extends State<Home> {
             false,
       };
     }
-    final page = hcqSections.indexWhere(
+    final page = HcqOrder.restore(result).sections.indexWhere(
       (section) => section.items.any(
         (q) => q.id != '1.1' && result['answers'][q.id] == null,
       ),
@@ -207,7 +207,7 @@ class _HomeState extends State<Home> {
                   guideBuilder: panel,
                 ),
               )
-            : HcqEditor(draft: draft, onDraft: update),
+            : HcqEditor(draft: draft, onDraft: update, settings: settings),
       ),
     );
     if (!mounted) return;
@@ -321,7 +321,10 @@ class _HomeState extends State<Home> {
                 SavedDiscussions((item['guidedChats'] as List).cast<Data>()),
               if (item['note'] != '') Text(item['note']),
             ] else
-              _HcqSummary(answers: item['answers']),
+              _HcqSummary(
+                answers: item['answers'],
+                order: HcqOrder.restore(item),
+              ),
             if (item['history'] != null)
               ResponseTimeline(
                 item['history'],

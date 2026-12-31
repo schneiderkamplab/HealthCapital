@@ -4,18 +4,19 @@ int _answered(Data answers) =>
     answers.length - (answers.containsKey('1.1') ? 1 : 0);
 
 class _HcqSummary extends StatelessWidget {
-  const _HcqSummary({required this.answers, this.edit});
+  const _HcqSummary({required this.answers, required this.order, this.edit});
   final Data answers;
+  final HcqOrder order;
   final ValueChanged<int>? edit;
   @override
   Widget build(BuildContext context) => stack([
-    for (final (i, section) in hcqSections.indexed)
+    for (final (i, section) in order.sections.indexed)
       ExpansionTile(
         key: ValueKey(i),
-        leading: HcqArt(section: i, width: 42),
+        leading: HcqArt(section: section.index, width: 42),
         title: Text('${i + 1} · ${section.title}'),
         subtitle: Text(
-          '${section.items.where((q) => answers.containsKey(q.id) && q.id != "1.1").length}/${section.items.length - (i == 0 ? 1 : 0)}',
+          '${section.items.where((q) => answers.containsKey(q.id) && q.id != "1.1").length}/${section.items.length - (section.index == 0 ? 1 : 0)}',
         ),
         children: [
           if (edit != null)
@@ -25,7 +26,7 @@ class _HcqSummary extends StatelessWidget {
             ),
           for (final q in section.items)
             ListTile(
-              title: Text('${q.id} · ${q.label}', style: strong),
+              title: Text('${order.number(i, q)} · ${q.label}', style: strong),
               subtitle: Text(
                 answers[q.id] == null
                     ? (tr('Unanswered'))
@@ -38,8 +39,9 @@ class _HcqSummary extends StatelessWidget {
 }
 
 class HcqEditor extends StatefulWidget {
-  const HcqEditor({super.key, this.draft, this.onDraft});
+  const HcqEditor({super.key, this.draft, this.onDraft, this.settings});
   final Data? draft;
+  final DrawingSettings? settings;
   final ValueChanged<Data>? onDraft;
   @override
   State<HcqEditor> createState() => _HcqEditorState();
@@ -48,11 +50,24 @@ class HcqEditor extends StatefulWidget {
 class _HcqEditorState extends State<HcqEditor> {
   final answers = <String, dynamic>{};
   late final ResponseHistory history;
+  late final HcqOrder order;
   @override
   void initState() {
     super.initState();
     final d = widget.draft;
     history = ResponseHistory(d?['history']);
+    order = d != null
+        ? HcqOrder.restore(d)
+        : HcqOrder.create(
+            shuffleSections: widget.settings?.shuffleSections ?? false,
+            shuffleQuestions: widget.settings?.shuffleQuestions ?? false,
+            shuffleOptions: widget.settings?.shuffleOptions ?? false,
+          );
+    if (d == null && order.custom) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) checkpoint();
+      });
+    }
     if (d == null) return;
     page = d['page'];
     reviewing = d['reviewing'];
@@ -60,7 +75,8 @@ class _HcqEditorState extends State<HcqEditor> {
   }
 
   void checkpoint() {
-    if (answers.isEmpty &&
+    if (!order.custom &&
+        answers.isEmpty &&
         history.length == 0 &&
         widget.draft == null &&
         !_edited) {
@@ -68,6 +84,7 @@ class _HcqEditorState extends State<HcqEditor> {
     }
     widget.onDraft?.call({
       'answers': Data.of(answers),
+      ...order.metadata,
       'page': page,
       'reviewing': reviewing,
       'history': history.snapshot(),
@@ -86,7 +103,7 @@ class _HcqEditorState extends State<HcqEditor> {
   String? _highlight;
 
   Future<void> advance() async {
-    final missing = hcqSections[page].items
+    final missing = order.sections[page].items
         .where((q) => q.id != '1.1' && !answers.containsKey(q.id))
         .toList();
     if (missing.isNotEmpty) {
@@ -175,7 +192,7 @@ class _HcqEditorState extends State<HcqEditor> {
   @override
   Widget build(BuildContext context) {
     final end = hcqSections.length;
-    final section = page == end ? null : hcqSections[page];
+    final section = page == end ? null : order.sections[page];
     final invalid =
         section?.items
             .where((q) => answers.containsKey(q.id) && !q.valid(answers[q.id]))
@@ -208,7 +225,7 @@ class _HcqEditorState extends State<HcqEditor> {
                     child: stack([
                       if (section != null) ...[
                         HcqHeading(
-                          section: page,
+                          section: section.index,
                           title: '${page + 1}/$end · ${section.title}',
                           style: heading,
                         ),
@@ -249,6 +266,8 @@ class _HcqEditorState extends State<HcqEditor> {
                             key: _fields.putIfAbsent(q.id, GlobalKey.new),
                             highlighted: _highlight == q.id,
                             q: q,
+                            number: order.number(page, q),
+                            optionIds: order.choices[q.id] ?? const [],
                             value: answers[q.id],
                             onChanged: (v) => change(q.id, v),
                             onTyped: (v) => change(q.id, v, typing: true),
@@ -266,6 +285,7 @@ class _HcqEditorState extends State<HcqEditor> {
                         ),
                         _HcqSummary(
                           answers: answers,
+                          order: order,
                           edit: (i) {
                             reviewing = true;
                             go(i);
@@ -294,7 +314,9 @@ class _HcqEditorState extends State<HcqEditor> {
                   ),
                 ),
                 if (invalid.isNotEmpty)
-                  Text("${tr('Check')} ${invalid.map((q) => q.id).join(', ')}"),
+                  Text(
+                    "${tr('Check')} ${invalid.map((q) => order.number(page, q)).join(', ')}",
+                  ),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: Wrap(
@@ -316,6 +338,7 @@ class _HcqEditorState extends State<HcqEditor> {
                               ? () => Navigator.pop(context, {
                                   ...data,
                                   'history': history.finish(),
+                                  ...order.metadata,
                                 })
                               : null,
                           child: Text(tr('Save answers')),
@@ -345,6 +368,8 @@ class _HcqField extends StatelessWidget {
   const _HcqField({
     super.key,
     required this.q,
+    required this.optionIds,
+    required this.number,
     required this.highlighted,
     required this.value,
     required this.onChanged,
@@ -352,6 +377,8 @@ class _HcqField extends StatelessWidget {
     required this.commit,
   });
   final HcqItem q;
+  final List<int> optionIds;
+  final String number;
   final bool highlighted;
   final dynamic value;
   final ValueChanged<dynamic> onChanged, onTyped;
@@ -382,7 +409,7 @@ class _HcqField extends StatelessWidget {
         Material(
           type: MaterialType.transparency,
           child: stack([
-            Text('${q.id} · ${q.label}', style: strong),
+            Text('$number · ${q.label}', style: strong),
             if (q.options.isEmpty)
               TextFormField(
                 initialValue: value as String?,
@@ -403,13 +430,13 @@ class _HcqField extends StatelessWidget {
               )
             else ...[
               if (q.multiple)
-                for (final (i, opt) in q.options.indexed)
+                for (final i in optionIds)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: picked.contains(i),
                     onChanged: (_) => choose(i),
-                    title: Text(opt),
+                    title: Text(q.options[i]),
                   )
               else
                 RadioGroup<int>(
@@ -418,11 +445,11 @@ class _HcqField extends StatelessWidget {
                     if (i != null) choose(i);
                   },
                   child: stack([
-                    for (final (i, opt) in q.options.indexed)
+                    for (final i in optionIds)
                       RadioListTile<int>(
                         contentPadding: EdgeInsets.zero,
                         value: i,
-                        title: Text(opt),
+                        title: Text(q.options[i]),
                       ),
                   ]),
                 ),
