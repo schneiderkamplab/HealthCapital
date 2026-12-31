@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -305,7 +306,9 @@ class _ChatSettingsState extends State<ChatSettingsPage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Download once from Hugging Face. Your answers stay here. Choose a smaller model if memory is limited.',
+            kIsWeb
+                ? 'Experimental browser chat. Start with a small model such as Qwen. Large models need substantial memory and browser storage. Clearing site data removes downloads.'
+                : 'Download once from Hugging Face. Your answers stay here. Choose a smaller model if memory is limited.',
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

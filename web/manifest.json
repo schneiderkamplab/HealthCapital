@@ -1,0 +1,9 @@
+{
+  "name": "SDU Health Capital", "short_name": "Health Capital",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "theme_color": "#145957", "background_color": "#ffffff",
+  "icons": [
+    {"src":"icons/health-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icons/health-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

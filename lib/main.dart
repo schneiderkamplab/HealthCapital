@@ -8,7 +8,7 @@ import 'package:twelve_cdt/priorities.dart' show resourceOrder;
 import 'package:twelve_cdt/history_view.dart';
 import 'package:twelve_cdt/response_history.dart';
 import 'package:flutter/foundation.dart'
-    show LicenseRegistry, LicenseEntryWithLineBreaks;
+    show kIsWeb, LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:twelve_cdt/hcq_art.dart';
 import 'package:twelve_cdt/editor.dart'
     show DrawingReport, PriorityEditor, geometry;

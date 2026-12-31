@@ -53,7 +53,9 @@ class _HomeState extends State<Home> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Could not save your work. Keep the app open and unlock device storage.',
+                kIsWeb
+                    ? 'Save failed. Keep this tab open. Check storage space or changes in another tab.'
+                    : 'Could not save your work. Keep the app open and unlock device storage.',
               ),
             ),
           );
@@ -407,7 +409,7 @@ class _HomeState extends State<Home> {
           onPressed: () => showAboutDialog(
             context: context,
             applicationName: 'SDU Health Capital',
-            applicationVersion: '0.2.3 • Research preview',
+            applicationVersion: '0.3.0 • Research preview',
             children: const [
               Text(
                 'Use fictional information while testing. Responses, including partial ones, are encrypted on this device. Open a saved entry to delete it. Guided chats are saved with drawings. Chat exchanges are saved with this response. Submitted versions remain in the encrypted archive. UCloud AI receives selected context and messages in remote mode. Only a confirmed submission sends records or a local transcript to SDU Nextcloud.',
@@ -430,7 +432,9 @@ class _HomeState extends State<Home> {
         : failed
         ? body([
             const Text(
-              'Unable to open saved entries. Unlock this device and try again.',
+              kIsWeb
+                  ? 'Cannot open saved entries. Allow site storage and use a secure browser window.'
+                  : 'Unable to open saved entries. Unlock this device and try again.',
             ),
             gap,
             FilledButton(onPressed: load, child: const Text('Retry')),

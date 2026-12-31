@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'types.dart';
@@ -283,6 +284,8 @@ class _StudyViewState extends State<StudyView> {
                       label: Text(
                         savedLink
                             ? 'Forget saved link'
+                            : kIsWeb
+                            ? 'Remember link until reload'
                             : 'Remember link on this device',
                       ),
                     ),

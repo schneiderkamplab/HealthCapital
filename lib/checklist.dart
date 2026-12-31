@@ -266,7 +266,9 @@ extension _Checklist on _HomeState {
                 const Text('What matters for your health?', style: heading),
                 const SizedBox(height: 6),
                 const Text(
-                  'Start anywhere. Take a break and come back anytime.',
+                  kIsWeb
+                      ? 'Web preview · Use fictional information only. Start anywhere.'
+                      : 'Start anywhere. Take a break and come back anytime.',
                   style: small,
                 ),
                 const SizedBox(height: 12),
@@ -326,7 +328,11 @@ extension _Checklist on _HomeState {
       if (draftError)
         TextButton(
           onPressed: () => store(entries),
-          child: const Text('Unlock storage and retry saving.'),
+          child: const Text(
+            kIsWeb
+                ? 'Retry saving in this browser'
+                : 'Unlock storage and retry saving.',
+          ),
         ),
       stack([for (final id in book.order) task(id)]),
       panel([
@@ -357,7 +363,9 @@ extension _Checklist on _HomeState {
       ], color: const Color(0xfffff4e4)),
       gap,
       const Text(
-        'Research preview · Use fictional information only. For reflection, not medical advice.',
+        kIsWeb
+            ? 'Anyone using this browser profile can reopen your responses. Clearing site data removes them. For reflection, not medical advice.'
+            : 'Research preview · Use fictional information only. For reflection, not medical advice.',
         style: small,
       ),
     ]);

@@ -1,4 +1,4 @@
-# SDU Health Capital 0.2.3
+# SDU Health Capital 0.3.0
 
 **Lead author** — Anna Schneider-Kamp
 
@@ -80,3 +80,29 @@ The English and Italian resource labels, brief explanations and optional example
 The paper protocol allows a circle outside the boundary to indicate no importance. In the app, select **Not important to me**. This counts as an answer with zero area. Tap again to clear it or draw to replace it. The guide moves past answered items. Review lists these answers separately from ranked shapes and unanswered items.
 
 Exports containing this choice in the response or included history use `12-CDT-digital-4`. Each zero is stored as `{"notImportant":true,"area":0}` in its existing resource slot. A blank remains `null`. The time-stamped history records a `notImportant` event when the choice is made. Earlier response formats remain readable.
+
+## Browser preview (0.3.0)
+
+Use fictional responses in a dedicated browser profile. Open the preview over HTTPS or loopback. The web app shares the native checklist, questionnaire, freehand and circle editor, guided chat, review and amendment screens.
+
+- Responses and their history are encrypted using Web Crypto AES-GCM in IndexedDB. A fresh non-exportable key is stored beside each encrypted snapshot. Anyone using the profile and scripts on the same origin can access the records through browser APIs. Project paths on a shared Pages host do not isolate data. Use a dedicated approved origin before collecting participant information.
+- Save in one tab. A stale tab will refuse to replace a newer snapshot. Clearing site data, eviction or closing private browsing can remove responses and model files. Settings use browser preferences. File Drop links can be remembered in memory until reload. API keys stay in memory.
+- Local chat is experimental. A compatible browser needs origin-private file storage, enough free space and sufficient WebAssembly/GPU memory. Smaller models are preferable on constrained devices. The build downloads and checks the pinned llamadart bridge. Models download separately from Hugging Face when requested. A deployment without cross-origin isolation should expect single-threaded operation.
+- UCloud AI and Nextcloud File Drop require the services to allow cross-origin requests from the deployed site. The preview has no proxy or built-in credentials. No upload is final until the server confirms creation. A failure to read the response can occur after delivery. Verify receipt before retrying.
+
+### Reproduce the Pages artifact
+
+Use Flutter 3.47.5, Chrome, Node.js with npm and Python 3. Run from the repository root.
+
+```sh
+flutter pub get --enforce-lockfile
+flutter analyze --no-pub
+flutter test --no-pub
+bash tool/browser_tests.sh
+bash tool/build_web.sh
+bash tool/check_web.sh
+```
+
+The smoke test serves the compiled project at the Pages subpath on loopback. It uses a fresh browser, blocks off-site requests, reopens a fictional draft after reload and checks encrypted storage and conflicting tabs. Test traffic never requires a live inference account or study destination.
+
+The Health Capital web workflow builds and tests on pushes to main and manual dispatch. The artifact contains only build/web. Enable Pages with GitHub Actions as source on a supported plan to deploy main automatically under /HealthCapital/. When Pages is unavailable the workflow retains the tested artifact and skips deployment. Do not change the source repository visibility to enable hosting.

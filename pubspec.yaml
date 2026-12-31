@@ -1,7 +1,7 @@
 name: sdu_health_capital
 description: Private reflection on health priorities and resources.
 publish_to: none
-version: 0.2.3+6
+version: 0.3.0+7
 environment:
   sdk: ^3.13.4
 dependencies:
@@ -11,6 +11,7 @@ dependencies:
     sdk: flutter
   path_provider: ^2.1.7
   crypto: ^3.0.7
+  web: ^1.1.1
   cryptography: ^2.9.0
   flutter_secure_storage: ^11.2.0
   llamadart: 0.37.0

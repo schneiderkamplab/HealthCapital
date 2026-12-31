@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'request_native.dart' if (dart.library.js_interop) 'request_web.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:llamadart/llamadart.dart';
 
@@ -51,12 +54,12 @@ class Inference {
   final Uri? uri;
   final String model, _key;
   LlamaEngine? _engine;
-  HttpClient? _http;
+  JsonRequest? _http;
   bool _closed = false;
   bool _cancelled = false;
   void stop() {
     _cancelled = true;
-    _http?.close(force: true);
+    _http?.cancel();
     _engine?.cancelGeneration();
   }
 
@@ -84,27 +87,21 @@ class Inference {
             ? 'Stopped.'
             : local != null
             ? 'Could not run this model. Try a smaller download or share fewer answers.'
+            : kIsWeb
+            ? 'Cannot read a reply. Check your connection and whether UCloud AI allows browser requests from this site.'
             : 'Cannot reach the model or read its reply. Check the URL, model and access key.',
       );
     } finally {
-      _http?.close(force: true);
+      _http?.cancel();
       _http = null;
     }
   }
 
   Future<String> _api(List<Data> messages) async {
-    final client = _http = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 15);
-    final request = await client.postUrl(uri!);
-    request.followRedirects = false;
-    request.headers.contentType = ContentType.json;
-    if (_key.isNotEmpty) request.headers.set('Authorization', 'Bearer $_key');
-    request.add(
-      utf8.encode(
-        jsonEncode({'model': model, 'messages': messages, 'stream': false}),
-      ),
-    );
-    final response = await request.close();
+    final client = _http = JsonRequest();
+    final response = await client.send('POST', uri!, {
+      if (_key.isNotEmpty) 'Authorization': 'Bearer $_key',
+    }, jsonEncode({'model': model, 'messages': messages, 'stream': false}));
     if (response.statusCode != 200) {
       throw Problem(switch (response.statusCode) {
         401 || 403 => 'Access denied. Check the API key.',
@@ -114,24 +111,16 @@ class Inference {
           'The server returned HTTP ${response.statusCode}. Check its settings.',
       });
     }
-    final bytes = <int>[];
-    await for (final chunk in response) {
-      if (bytes.length + chunk.length > 2000000) {
-        throw const Problem('The response was too large.');
-      }
-      bytes.addAll(chunk);
-    }
-    return jsonDecode(utf8.decode(bytes))['choices'][0]['message']['content']
+    return jsonDecode(response.body)['choices'][0]['message']['content']
         as String;
   }
 
   Future<String> _device(List<Data> messages) async {
     if (_engine == null) {
-      final file = await ModelFile.file(local!.digest);
-      await local!.verify(file);
+      final source = await local!.verifiedSource();
       if (_closed || _cancelled) throw const Problem('Stopped.');
       final engine = await LlamaEngine.load(
-        LlamaModel(ModelSource.path(file.path)),
+        LlamaModel(source),
         params: ModelParams(contextSize: 6144),
       );
       if (_closed || _cancelled) {

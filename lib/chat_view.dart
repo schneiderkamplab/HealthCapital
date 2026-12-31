@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -289,9 +290,9 @@ class _ChatViewState extends State<ChatView> {
                     Expanded(
                       child: CallbackShortcuts(
                         bindings: {
-                          if (Platform.isWindows ||
-                              Platform.isLinux ||
-                              Platform.isMacOS)
+                          if (defaultTargetPlatform == TargetPlatform.windows ||
+                              defaultTargetPlatform == TargetPlatform.linux ||
+                              defaultTargetPlatform == TargetPlatform.macOS)
                             const SingleActivator(LogicalKeyboardKey.enter):
                                 send,
                         },

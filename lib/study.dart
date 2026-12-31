@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'request_native.dart' if (dart.library.js_interop) 'request_web.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -171,23 +175,17 @@ class Submission {
 }
 
 Future<void> sendStudy(Submission upload, String password) async {
-  final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  final http = JsonRequest();
   try {
-    final r = await http.putUrl(upload.destination);
-    r.followRedirects = false;
-    r.headers.set('X-Requested-With', 'XMLHttpRequest');
-    r.headers.set('If-None-Match', '*');
-    r.headers.contentType = ContentType.json;
-    if (password.isNotEmpty) {
-      r.headers.set(
-        'Authorization',
-        'Basic ${base64Encode(utf8.encode('anonymous:$password'))}',
-      );
-    }
-    final data = utf8.encode(upload.json);
-    r.contentLength = data.length;
-    r.add(data);
-    final res = await r.close().timeout(const Duration(seconds: 60));
+    final res = await http
+        .send('PUT', upload.destination, {
+          'X-Requested-With': 'XMLHttpRequest',
+          'If-None-Match': '*',
+          if (password.isNotEmpty)
+            'Authorization':
+                'Basic ${base64Encode(utf8.encode('anonymous:$password'))}',
+        }, upload.json)
+        .timeout(const Duration(seconds: 60));
     if (res.statusCode != 201) {
       throw Problem(switch (res.statusCode) {
         401 || 403 => 'Check the File Drop link, permissions and password.',
@@ -201,9 +199,11 @@ Future<void> sendStudy(Submission upload, String password) async {
     rethrow;
   } catch (_) {
     throw const Problem(
-      'Could not confirm upload. Check with the study team before retrying.',
+      kIsWeb
+          ? 'Upload unconfirmed. The server may block browser uploads. Check with the study team before retrying.'
+          : 'Could not confirm upload. Check with the study team before retrying.',
     );
   } finally {
-    http.close(force: true);
+    http.cancel();
   }
 }
