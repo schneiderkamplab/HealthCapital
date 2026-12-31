@@ -97,6 +97,26 @@ void main() {
     },
   );
 
+  test(
+    'Every locale retains both workplace questions and common answer IDs',
+    () {
+      for (final catalog in catalogs.values) {
+        Language.current = catalog;
+        expect(hcqSections.expand((s) => s.items).length, 57);
+        expect(hcqQuestions['5.12']!.options, hasLength(5));
+        expect(hcqQuestions['5.14']!.options, hasLength(5));
+        expect(
+          hcqQuestions['5.1']!.options,
+          isNot(hcqQuestions['5.2']!.options.take(3).toList()),
+        );
+        expect(hcqQuestions['1.6']!.other, 6);
+      }
+      Language.current = catalogs['it']!;
+      expect(hcqQuestions['1.6']!.options[5], startsWith('Bianco'));
+      expect(hcqQuestions['1.8']!.options[4], startsWith('Preferisco'));
+    },
+  );
+
   testWidgets('Only a confirmed submission starts a fresh language choice', (
     t,
   ) async {
