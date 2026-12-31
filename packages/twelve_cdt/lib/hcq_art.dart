@@ -171,6 +171,7 @@ class _Scene extends CustomPainter {
       0xffdaf0ea,
       0xffffeed2,
       0xffe9e3fa,
+      0xffffead3,
     ][index];
     fill(
       Path()
@@ -287,6 +288,28 @@ class _Scene extends CustomPainter {
           violet,
         );
         line(71, 62, 128, 62, white);
+      case 6:
+        // A pencil and three hand-drawn priorities.
+        dot(53, 49, 28, green);
+        dot(84, 36, 16, violet);
+        dot(80, 68, 13, coral);
+        canvas.save();
+        canvas.translate(91, 77);
+        canvas.rotate(.57);
+        box(-6, -68, 12, 12, coral, 4);
+        box(-6, -59, 12, 48, gold);
+        line(-5, -57, 5, -57, white, 3);
+        line(-3, -51, -3, -16, white);
+        fill(
+          Path()
+            ..moveTo(-6, -11)
+            ..lineTo(6, -11)
+            ..lineTo(0, 0)
+            ..close(),
+          peach,
+        );
+        line(0, -3, 0, 0, dark, 3);
+        canvas.restore();
       case 5:
         dot(105, 26, 13, gold);
         fill(

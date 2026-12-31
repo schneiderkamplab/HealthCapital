@@ -31,8 +31,9 @@ class ResourceGuide {
         .where((s) => s.startsWith(openPrefix))
         .expand((s) => s.substring(openPrefix.length).split(' · '))
         .toSet();
-    for (final (i, r) in healthResources.indexed) {
-      if (names.contains(r.$1)) topics.add(i);
+    for (final name in names) {
+      final i = healthResources.indexWhere((r) => r.$1 == name);
+      if (i >= 0) topics.add(i);
     }
     queue.addAll(topics);
   }

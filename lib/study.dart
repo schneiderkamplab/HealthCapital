@@ -74,6 +74,7 @@ class Submission {
   factory Submission.prepare(
     String link,
     List<Data> items, {
+    String? amends,
     bool includeText = false,
     bool includeId = false,
     bool includeHistory = false,
@@ -105,6 +106,8 @@ class Submission {
               ? '12-CDT-digital-2'
               : '12-CDT-digital-1',
           'circles': e['circles'],
+          if (e.containsKey('resourceOrder'))
+            'resourceOrder': [for (final i in resourceOrder(e)) i + 1],
           if (includeText) 'note': e['note'],
           if (includeGuidedChats && localDiscussions(e).isNotEmpty)
             'guidedChats': localDiscussions(e).toList(),
@@ -155,8 +158,11 @@ class Submission {
     final id = base64Url.encode(List.generate(18, (_) => random.nextInt(256)));
     return Submission._(
       fileDrop(link, 'health-capital-$id.json'),
-      const JsonEncoder.withIndent('  ')
-          .convert({'schema': 'health-capital-v1', 'records': records}),
+      const JsonEncoder.withIndent('  ').convert({
+        'schema': 'health-capital-v1',
+        'amendsReceipt': ?amends,
+        'records': records,
+      }),
     );
   }
 }

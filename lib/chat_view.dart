@@ -18,17 +18,20 @@ class ChatView extends StatefulWidget {
     required this.label,
     required this.facts,
     this.entries = const [],
+    this.previous = const [],
+    this.onExchange,
   });
   final Inference engine;
   final String label;
   final List<String> facts;
-  final List<Data> entries;
+  final List<Data> entries, previous;
+  final ValueChanged<List<Data>>? onExchange;
   @override
   State<ChatView> createState() => _ChatViewState();
 }
 
 class _ChatViewState extends State<ChatView> {
-  final history = <Data>[];
+  late final history = List<Data>.of(widget.previous);
   final input = TextEditingController();
   final scroll = ScrollController();
   bool busy = false;
@@ -111,6 +114,7 @@ class _ChatViewState extends State<ChatView> {
       });
       if (typed != null) input.clear();
     });
+    widget.onExchange?.call(history.sublist(history.length - 2));
     bottom();
   }
 
@@ -137,6 +141,7 @@ class _ChatViewState extends State<ChatView> {
       if (mounted) {
         if (guide.active) guide.remember(s, text);
         setState(() => history.add({'role': 'assistant', 'content': text}));
+        widget.onExchange?.call(history.sublist(history.length - 2));
       }
     } catch (e) {
       if (mounted) {
@@ -190,7 +195,9 @@ class _ChatViewState extends State<ChatView> {
     appBar: AppBar(
       title: const Text('Reflection'),
       actions: [
-        if (widget.engine.local != null && history.isNotEmpty)
+        if (widget.onExchange == null &&
+            widget.engine.local != null &&
+            history.isNotEmpty)
           IconButton(
             tooltip: 'Share with study',
             onPressed: busy ? null : share,
@@ -218,8 +225,10 @@ class _ChatViewState extends State<ChatView> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Temporary chat · AI can make mistakes. For reflection only.',
+                Text(
+                  widget.onExchange == null
+                      ? 'Temporary chat · AI can make mistakes. For reflection only.'
+                      : 'Saved with this response · AI can make mistakes.',
                 ),
                 Expanded(
                   child: ListView(
@@ -234,7 +243,10 @@ class _ChatViewState extends State<ChatView> {
                         const SizedBox(height: 14),
                         for (final suggestion in [
                           if (guide.available) guidePrompt,
-                          'What stands out in my answers?',
+                          if (widget.facts.isNotEmpty)
+                            'What stands out in my answers?'
+                          else
+                            'Help me explore my health priorities.',
                           'What resources could help me with what matters most?',
                           'Help me choose one small step for this week.',
                         ])

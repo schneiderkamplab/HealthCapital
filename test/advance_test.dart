@@ -70,10 +70,12 @@ void main() {
     },
   );
   testWidgets(
-    'Phone full screen uses the same switch, persists it and advances only on a valid loop',
+    'Phone full screen uses the same switch, keeps overrides per drawing and advances only on a valid loop',
     (t) async {
       viewport(t, const Size(390, 844));
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        'cdt.settings.v1': <String>['true', 'true', 'false', 'false', 'true'],
+      });
       final v = Memory();
       Future<void> start() async {
         await t.pumpWidget(const SizedBox());
@@ -91,10 +93,7 @@ void main() {
       await t.tap(toggle);
       await t.pumpAndSettle();
       await start();
-      expect(t.widget<Switch>(toggle).value, true);
-      await t.tap(toggle);
-      await t.pumpAndSettle();
-      await t.tap(find.text('Freehand'));
+      expect(t.widget<Switch>(toggle).value, false);
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Full screen'));
       await t.pumpAndSettle();

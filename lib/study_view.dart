@@ -10,7 +10,11 @@ class StudyView extends StatefulWidget {
     required this.entries,
     this.transcript = const [],
     this.send = sendStudy,
+    this.afterUpload,
+    this.amends,
   });
+  final String? amends;
+  final Future<void> Function(Submission)? afterUpload;
   final List<Data> entries, transcript;
   final Future<void> Function(Submission, String) send;
   @override
@@ -20,6 +24,7 @@ class StudyView extends StatefulWidget {
 class _StudyViewState extends State<StudyView> {
   final link = TextEditingController(), password = TextEditingController();
   final selected = <Data>{};
+  bool uploaded = false;
   bool includeHistory = true, includeGuidedChats = true;
   bool get hasHistory => selected.any((e) => e['history'] != null);
   bool get hasId => selected.any(
@@ -99,6 +104,7 @@ class _StudyViewState extends State<StudyView> {
         review = Submission.prepare(
           link.text,
           selected.toList(),
+          amends: widget.amends,
           includeText: text,
           includeId: id,
           includeHistory: includeHistory,
@@ -118,12 +124,21 @@ class _StudyViewState extends State<StudyView> {
       error = null;
     });
     try {
-      await widget.send(review!, password.text);
+      if (!uploaded) {
+        await widget.send(review!, password.text);
+        uploaded = true;
+        password.clear();
+      }
+      await widget.afterUpload?.call(review!);
       done = true;
       link.clear();
       password.clear();
     } catch (e) {
-      error = e is Problem ? e.message : 'Could not confirm upload.';
+      error = uploaded
+          ? 'Uploaded. Unlock device storage and retry archiving. The upload will not repeat.'
+          : e is Problem
+          ? e.message
+          : 'Could not confirm upload.';
     }
     if (mounted) setState(() => busy = false);
   }
@@ -140,7 +155,7 @@ class _StudyViewState extends State<StudyView> {
   );
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
+    canPop: !busy && (!uploaded || done),
     child: Scaffold(
       appBar: AppBar(title: const Text('SDU Nextcloud')),
       body: SafeArea(
@@ -167,6 +182,12 @@ class _StudyViewState extends State<StudyView> {
                     onPressed: () => Navigator.pop(context),
                     child: const Text('Done'),
                   ),
+                ] else if (uploaded) ...[
+                  Text(error ?? 'Saving to archive…'),
+                  FilledButton(
+                    onPressed: busy ? null : confirm,
+                    child: const Text('Retry archiving'),
+                  ),
                 ] else if (review == null) ...[
                   Text(
                     'Choose entries',
@@ -175,6 +196,13 @@ class _StudyViewState extends State<StudyView> {
                   const Text(
                     'Optional study submission. Use fictional data and a File Drop supplied by your study team. Everything below is selected by default. Uncheck anything you wish to keep private.',
                   ),
+                  if (widget.afterUpload != null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        'After upload, the complete response stays in Archive on this device, including items you leave out of the upload.',
+                      ),
+                    ),
                   if (widget.transcript.isNotEmpty)
                     CheckboxListTile(
                       value: includeChat,

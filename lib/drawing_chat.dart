@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:twelve_cdt/editor.dart' show GuideBuilder;
 import 'package:twelve_cdt/priorities.dart';
 
-import 'chat_setup.dart';
+import 'chat_settings.dart';
 import 'inference.dart';
 import 'resource_guide.dart';
 import 'types.dart';
@@ -44,23 +44,42 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
     super.dispose();
   }
 
-  Future<void> choose({bool sending = false}) async {
-    final choice = await Navigator.push<DrawingModel>(
-      context,
-      MaterialPageRoute(builder: (_) => ChatSetup.forDrawing(sending: sending)),
+  late final Future<void> initial;
+  @override
+  void initState() {
+    super.initState();
+    initial = model == null ? restore() : Future.value();
+  }
+
+  Future<void> restore() async {
+    final profile = await ChatProfile.load();
+    if (!mounted) return;
+    setState(
+      () => model = profile.ready
+          ? (engine: profile.create(), label: profile.label)
+          : null,
     );
-    if (!mounted) {
-      await choice?.engine.close();
-      return;
-    }
-    if (choice != null) setState(() => model = choice);
+  }
+
+  Future<void> choose() async {
+    await initial;
+    if (!mounted || pending != null) return;
+    await openChatSettings(context);
+    if (!mounted) return;
+    await model?.engine.close();
+    await restore();
   }
 
   Future<void> send(int i) async {
     final draft = drafts[i]!;
     final text = draft.text.trim();
     if (text.isEmpty || pending != null) return;
-    if (model == null) await choose(sending: true);
+    await initial;
+    if (!mounted) return;
+    if (model == null) {
+      await choose();
+      return;
+    }
     if (!mounted || model == null || pending != null) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -125,7 +144,7 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
         .toList();
     final engine = model?.engine;
     final status = engine == null
-        ? 'Choose model on first send'
+        ? 'Set up chat in Settings'
         : engine.local == null
         ? 'UCloud AI'
         : 'On device';
@@ -153,24 +172,8 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                       if (skip != null)
                         TextButton(onPressed: skip, child: const Text('Skip')),
                       IconButton(
-                        tooltip: model?.label ?? 'Choose chat model',
-                        onPressed: engine == null
-                            ? choose
-                            : () => showDialog<void>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text(status),
-                                  content: Text(
-                                    '${model!.label}\n\nThis discussion is saved with your drawing on this device.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: const Text('Close'),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                        tooltip: 'Chat settings',
+                        onPressed: pending == null ? choose : null,
                         icon: Icon(
                           engine == null
                               ? Icons.tune
@@ -273,10 +276,14 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                     else
                       IconButton(
                         tooltip: engine == null
-                            ? 'Choose model and send'
+                            ? 'Open chat settings'
                             : 'Send message',
-                        icon: const Icon(Icons.send_rounded),
-                        onPressed: () => send(i),
+                        icon: Icon(
+                          engine == null
+                              ? Icons.settings_outlined
+                              : Icons.send_rounded,
+                        ),
+                        onPressed: engine == null ? choose : () => send(i),
                       ),
                   ],
                 ),

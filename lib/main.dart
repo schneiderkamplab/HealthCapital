@@ -1,4 +1,9 @@
+import 'response_book.dart';
+import 'study.dart';
 import 'drawing_chat.dart';
+import 'drawing_settings.dart';
+
+import 'package:twelve_cdt/priorities.dart' show resourceOrder;
 
 import 'package:twelve_cdt/history_view.dart';
 import 'package:twelve_cdt/response_history.dart';
@@ -20,6 +25,7 @@ import 'vault.dart';
 
 part "home.dart";
 part 'hcq_view.dart';
+part 'checklist.dart';
 
 String wording((String, String) pair, bool it) => it ? pair.$2 : pair.$1;
 const ink = Color(0xff183c36),

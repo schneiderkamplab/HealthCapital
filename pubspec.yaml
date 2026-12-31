@@ -1,7 +1,7 @@
 name: sdu_health_capital
 description: Private reflection on health priorities and resources.
 publish_to: none
-version: 0.2.1+4
+version: 0.2.2+5
 environment:
   sdk: ^3.13.4
 dependencies:

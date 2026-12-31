@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -26,6 +28,7 @@ class Fixture extends Inference {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   final board = find.byKey(const ValueKey('priority-board'));
   Future<Fixture> open(
     WidgetTester t,
@@ -122,6 +125,7 @@ void main() {
   testWidgets('Cancel model choice and keep a private unsent message', (
     t,
   ) async {
+    SharedPreferences.setMockInitialValues({'chat.remote': true});
     await t.pumpWidget(
       MaterialApp(
         home: GuidedDrawing(
@@ -136,7 +140,8 @@ void main() {
     await t.tap(find.text('Guided chat'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'Maybe walking');
-    await t.tap(find.byTooltip('Choose model and send'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Open chat settings'));
     await t.pumpAndSettle();
     expect(find.text('Where should chat run?'), findsOneWidget);
     expect(find.text('What should we discuss?'), findsNothing);

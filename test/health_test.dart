@@ -75,6 +75,7 @@ void main() {
       await t.pageBack();
       await t.pumpAndSettle();
       await tap('Draw my circles');
+      await tap('Circle');
       for (int i = 0; i < 12; i++) {
         expect(
           find.byKey(ValueKey('resource-name-$i')).hitTestable(),
@@ -116,7 +117,7 @@ void main() {
       expect(v.saved.length, 2);
       expect(summaries(saved).first, contains(healthResources[0].$1));
       expect(summaries(saved).first, isNot(contains(healthResources[5].$1)));
-      await tap('Set up a chat');
+      await tap('Open chat');
       await tap('12-CDT priorities');
       expect(find.text(summaries(saved).first), findsOneWidget);
       await t.pageBack();
@@ -305,7 +306,7 @@ void main() {
     );
     expect(edits.map((e) => e['value']['selected'].first), [0, 1]);
     await tap('Draw my circles');
-    await t.tap(find.byKey(const ValueKey('auto-advance')));
+    await tap('Circle');
     await t.pumpAndSettle();
     await t.drag(
       find.byKey(const ValueKey('priority-board')),
@@ -339,7 +340,7 @@ void main() {
     await tap('Save drawing');
     expect(vault.saved.length, 2);
     final strokes = (vault.saved.first['history']['events'] as List).where(
-      (e) => e['item'] == '1',
+      (e) => e['item'] == vault.saved.first['resourceOrder'].first.toString(),
     );
     expect(strokes.map((e) => e['action']), [
       'draw',

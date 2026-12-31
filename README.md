@@ -1,4 +1,4 @@
-# SDU Health Capital 0.2.1
+# SDU Health Capital 0.2.2
 
 **Lead author** — Anna Schneider-Kamp
 
@@ -6,11 +6,11 @@ Research preview for fictional data. This independent Flutter application uses t
 
 ## Try it
 
-1. Open **My resources** to record HCQ responses or **My priorities** to make a digital 12-CDT drawing. Save before closing. Repeating an activity adds a dated entry. Reopen or delete individual entries under **Saved on this device**. A drawing can have a note and nine HCQ items support “Other” text. There is no separate journal.
-2. Select **Set up a chat** or open an entry and choose **Discuss this entry**. Check the context. Structured choices outside HCQ section 1 and priority rankings can be shared. Participant ID, numeric responses, write-ins, circle coordinates and notes are excluded from the generated summary. Anything typed into chat is part of the conversation.
+1. Open **My resources** to record HCQ responses or **My priorities** to make a digital 12-CDT drawing. Chat, HCQ and 12-CDT are available in any order. Settings lets you disable shuffling for new responses. A completed exchange checks off chat. Saving an assessment checks it off, even when partial. Reopen any activity to edit it. A drawing can have a note and nine HCQ items support “Other” text. There is no separate journal.
+2. Choose a model under **Settings → Chat settings**. Select **Open chat** or open an entry and choose **Discuss this entry**. Check the context. Structured choices outside HCQ section 1 and priority rankings can be shared. Drawing notes and HCQ write-ins are selected separately by default for the chosen entries. Uncheck them before starting to exclude them. Participant ID, numeric responses, raw coordinates and edit history are excluded. Anything typed into chat is part of the conversation.
 3. For offline use, download a public GGUF once. Gemma 4 E4B Q4_K_M is the default on fresh setups (4.98 GB plus inference memory). The last selected installed model takes precedence. Gemma 4 E2B Q4_K_M is about 3.11 GB. LFM2.5 1.2B Thinking is about 731 MB and Qwen 3.5 0.8B about 533 MB. Presets verify SHA-256. Custom Hugging Face repositories require a compatible model. Downloads contact Hugging Face. Check device memory, model terms and study approval before use. No model is bundled. Local inference uses llama.cpp through llamadart.
-4. Alternatively select [SDU UCloud AI](https://docs.cloud.sdu.dk/inference/ai-access.html) and supply an inference key and model name for this session. Sending a message sends the selected summary, conversation context and prompt to https://ai.cloud.sdu.dk/v1/chat/completions without a second confirmation. Verify study authorization, endpoint and data handling before using real information. Standalone chats are temporary. Guided chats in the drawing editor are saved with the response.
-5. For study submission choose **Share with a study via SDU Nextcloud**. To include a completed local conversation open sharing from that chat before leaving it. Remote conversations are excluded. All available assessments and eligible transcript are preselected. Uncheck entries individually, remove participant IDs, or remove all assessment notes and write-ins together. These controls do not redact identifiers typed in chat. Check the full JSON preview before confirming.
+4. Alternatively select [SDU UCloud AI](https://docs.cloud.sdu.dk/inference/ai-access.html) and supply a model name and an inference key. The key stays in memory until you quit the app or save an on-device configuration. Sending a message sends the selected summary, conversation context and prompt to https://ai.cloud.sdu.dk/v1/chat/completions without a second confirmation. Verify study authorization, endpoint and data handling before using real information. Completed standalone exchanges are saved with the response. On-device and UCloud AI histories are kept separate. Guided chats are saved with their drawing.
+5. Use **Review submission** at the end of the checklist. You may review a partial submission earlier. Remote conversations are excluded. All available assessments and eligible transcript are preselected. Uncheck entries individually, remove participant IDs, or remove all assessment notes and write-ins together. These controls do not redact identifiers typed in chat. Check the full JSON preview before confirming.
 6. Enter a study administrator's upload-only HTTPS File Drop share on nextcloud.sdu.dk locally. Only use the optional share password. The link can be remembered in secure storage. Nothing is sent to Nextcloud until confirmed. The client sends a single JSON file with a random name via WebDAV and refuses redirects. The health-capital-v1 records contain instrument identifiers and answers, circles and optional note, or completed user/assistant messages. The export omits the local display date. When selected, response history includes precise UTC timestamps. Deleting a local entry does not delete any submitted copy.
 
 ## Drawing and area
@@ -47,16 +47,28 @@ Study review preselects Include response history. Uncheck it to share final resp
 
 ## Guided 12-CDT reflection
 
-Include the “Still open” item in chat setup and send the suggestion about remaining priorities or ask for help with the remaining resources. The app opens the first undrawn resource in questionnaire order. Each opening question is written in advance. The selected model handles follow-ups using only the current resource and its own discussion. Next advances, Skip leaves the resource available for later, and Revisit returns to a previous question. Pause switches back to general chat with the selected context. Discussion progress lasts for the current chat and never changes the drawing. A shared local transcript includes the visible navigation turns.
+Include the “Still open” item in chat setup and send the suggestion about remaining priorities or ask for help with the remaining resources. The app opens the first undrawn resource in the saved drawing order. Each opening question is written in advance. The selected model handles follow-ups using only the current resource and its own discussion. Next advances, Skip leaves the resource available for later, and Revisit returns to a previous question. Pause switches back to general chat with the selected context. Discussion progress lasts for the current chat and never changes the drawing. A shared local transcript includes the visible navigation turns.
 
 The offline macOS test entry point in tool/guide_fixture.dart requires the downloaded Gemma 4 E4B Q4_K_M preset. It uses synthetic inputs and the same inference engine as the app. Build the user-facing app from lib/main.dart.
 
 ## Moving between 12-CDT resources
 
-Auto-advance starts off. Its switch is shared by ordinary and full-screen drawing and is remembered locally. When enabled, after a successful stroke the editor highlights the resource for 600 ms, then selects the next undrawn resource in order, wrapping around if needed. The 12 segments represent individual resources. Use the curved arrow to edit the previous shape or the resource picker to jump directly to another one. The slider allows repeated adjustments until Next. After the last stroke, review opens without submitting or sharing anything.
+Auto-advance starts off. Its switch applies to this drawing across ordinary and full-screen views. When enabled, after a successful stroke the editor highlights the resource for 600 ms, then selects the next undrawn resource in order, wrapping around if needed. The 12 segments represent individual resources. Use the curved arrow to edit the previous shape or the resource picker to jump directly to another one. The slider allows repeated adjustments until Next. After the last stroke, review opens without submitting or sharing anything.
 
 ### Guided chats in the drawing editor
 
 Open **Guided chat** in the 12-CDT editor. Each sent message is saved immediately with the encrypted drawing, even before the first shape. Responses include the resource number, opening question, model location, message, reply when received and UTC timestamps. Unsent drafts stay in memory. Open **My circles → Guided chats** to review them or resume an unfinished drawing to continue. Only recent completed exchanges for the same resource and model location are used as model context. Deleting the drawing deletes its chats.
 
 For a valid selected drawing, **Include on-device guided chats** starts checked in the study review. Turn it off to omit all guided chats. This setting is independent of notes and write-ins. Remote exchanges are always excluded from study submission.
+
+### Drawing settings
+
+Open Settings from the home screen. New 12-CDTs start in Freehand mode with a freshly shuffled resource order and auto-advance off. Circle mode and auto-advance are adjustable in the editor unless you disable the respective choice. The defaults apply to new drawings. A locked setting overrides the editor choice on resume without converting existing shapes. These are interface preferences, not password-protected restrictions.
+
+Resource numbers stay fixed. The list, progress bar, Next, Skip and guided discussion use the drawing’s saved order. The resourceOrder array in a new drawing records the sequence of one-based resource IDs for study review. Older drawings retain the original 1–12 order.
+
+### Archive and amendments
+
+After SDU Nextcloud confirms an upload, the encrypted archive keeps the full local response alongside the exact submitted JSON and receipt. The next checklist starts empty. Open Archive to inspect a version or amend a separate copy. Save & return leaves the amendment in the archive and restores your active checklist. Resubmitting creates a new file with the earlier receipt in amendsReceipt. Check the selection each time. The archive is accessible to anyone using the unlocked app. Use fictional data only.
+
+Earlier installations keep the latest entry per activity on the checklist. Older attempts are separate entries in Archive. They have no submission receipt.

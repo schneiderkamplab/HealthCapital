@@ -1,14 +1,34 @@
 part of 'main.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.vault});
+  const Home({super.key, required this.vault, this.send = sendStudy});
   final Vault vault;
+  final Future<void> Function(Submission, String) send;
   @override
   State<Home> createState() => _HomeState();
 }
 
 class _HomeState extends State<Home> {
   List<Data> entries = [];
+  late final book = ResponseBook(widget.vault);
+  void refreshResponse() => setState(() => entries = book.current.toList());
+  Future<void> switchResponse(Data? record) async {
+    await pending;
+    if (mounted && !draftError) {
+      setState(
+        () => entries = book.switchTo(record, settings.shuffleActivities),
+      );
+    }
+  }
+
+  Future<void> markFinished(Data item) async {
+    if (!await store(updated(item, {...item, 'finished': true})) && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save this response.')),
+      );
+    }
+  }
+
   Future<void> pending = Future.value();
   int revision = 0;
   bool draftError = false;
@@ -26,7 +46,7 @@ class _HomeState extends State<Home> {
     pending = pending.then((_) async {
       if (id != revision) return;
       try {
-        await widget.vault.save(entries);
+        await book.save(entries);
         draftError = false;
       } catch (_) {
         if (!draftError && mounted) {
@@ -50,34 +70,34 @@ class _HomeState extends State<Home> {
     load();
   }
 
-  static const _advanceKey = 'cdt.autoAdvance';
-  bool autoAdvance = false;
-  Future<void> rememberAdvance(bool enabled) async {
-    autoAdvance = enabled;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (await prefs.setBool(_advanceKey, enabled)) return;
-    } catch (_) {}
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Auto-advance changed for this session only.'),
-        ),
-      );
+  DrawingSettings settings = DrawingSettings();
+  Future<void> configure() async {
+    final next = await Navigator.push<DrawingSettings>(
+      context,
+      MaterialPageRoute(builder: (_) => DrawingSettingsPage(settings)),
+    );
+    if (mounted && next != null) {
+      setState(() {
+        settings = next;
+        if (entries.isEmpty) book.arrange(next.shuffleActivities);
+      });
     }
   }
 
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      autoAdvance = prefs.getBool(_advanceKey) ?? false;
+      settings = DrawingSettings.read(prefs);
     } catch (_) {
       /* Preferences are optional for offline responses. */
     }
     try {
-      entries = await widget.vault.load();
+      await book.load(settings.shuffleActivities);
+      entries = book.current.toList();
       for (final entry in entries) {
-        if (entry['inProgress'] != true) entry.addAll(resumeState(entry));
+        if (!entry.containsKey('exchanges') && entry['inProgress'] != true) {
+          entry.addAll(resumeState(entry));
+        }
       }
       failed = false;
     } catch (_) {
@@ -91,7 +111,7 @@ class _HomeState extends State<Home> {
     setState(() => busy = true);
     try {
       await pending;
-      await widget.vault.save(next);
+      await book.save(next);
       draftError = false;
       if (mounted) setState(() => entries = next);
       return true;
@@ -108,8 +128,9 @@ class _HomeState extends State<Home> {
       if (!shapes.contains(null)) return {};
       return {
         'inProgress': true,
-        'index': shapes.indexOf(null),
+        'index': resourceOrder(result).firstWhere((i) => shapes[i] == null),
         'freehand':
+            result['freehand'] ??
             shapes.whereType<Data>().lastOrNull?.containsKey('outline') ??
             false,
       };
@@ -126,6 +147,18 @@ class _HomeState extends State<Home> {
 
   Future<void> add(bool drawing, [Data? initial]) async {
     Data? current = initial;
+    final draft = initial == null
+        ? null
+        : <String, dynamic>{
+            if (drawing) ...{
+              'index': resourceOrder(initial).first,
+              'freehand': settings.freehand,
+            } else ...{
+              'page': 0,
+              'reviewing': true,
+            },
+            ...initial,
+          };
     void update(Data d) {
       final snapshot = <String, dynamic>{
         ...d,
@@ -151,15 +184,18 @@ class _HomeState extends State<Home> {
             ? GuidedDrawing(
                 builder: (panel) => PriorityEditor(
                   it: false,
-                  draft: initial,
+                  draft: draft,
                   onDraft: update,
                   allowPartial: true,
-                  initialAutoAdvance: autoAdvance,
-                  onAutoAdvance: rememberAdvance,
+                  initialAutoAdvance: settings.advance,
+                  allowAdvance: settings.allowAdvance,
+                  allowMode: settings.allowMode,
+                  initialFreehand: settings.freehand,
+                  randomize: settings.randomize,
                   guideBuilder: panel,
                 ),
               )
-            : HcqEditor(it: false, draft: initial, onDraft: update),
+            : HcqEditor(it: false, draft: draft, onDraft: update),
       ),
     );
     if (!mounted) return;
@@ -173,6 +209,7 @@ class _HomeState extends State<Home> {
       'date': timestamp,
       ...result,
       ...resumeState(result),
+      'finished': true,
     };
     while (mounted) {
       if (await store(updated(current, item))) {
@@ -253,7 +290,7 @@ class _HomeState extends State<Home> {
           ),
           body: body([
             Text(item['date'], style: small),
-            if (item['inProgress'] == true)
+            if (item['inProgress'] == true && item['finished'] != true)
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(
@@ -301,13 +338,39 @@ class _HomeState extends State<Home> {
     }
   }
 
-  void openChat([Data? focus]) {
-    Navigator.push(
+  Future<void> openChat([Data? focus]) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ChatSetup(entries: entries, focus: focus),
+        builder: (_) => ChatTopics(
+          entries: instruments,
+          focus: focus,
+          exchanges: exchanges,
+          onExchange: (local, pair) {
+            if (!mounted) return;
+            setState(() {
+              entries = [
+                {
+                  'date': timestamp,
+                  'exchanges': [
+                    ...exchanges,
+                    {
+                      'local': local,
+                      'pair': pair,
+                      'at': DateTime.now().toUtc().toIso8601String(),
+                    },
+                  ],
+                },
+                ...instruments,
+              ];
+            });
+            checkpoint();
+          },
+        ),
       ),
     );
+    await pending;
+    if (mounted) setState(() {});
   }
 
   Widget body(List<Widget> children) => SafeArea(
@@ -322,92 +385,32 @@ class _HomeState extends State<Home> {
       ),
     ),
   );
-  Widget instrument(bool drawing, {bool wide = false}) {
-    final last = entries
-        .where((e) => e.containsKey('circles') == drawing)
-        .firstOrNull;
-    final draft = last?['inProgress'] == true ? last : null;
-    return panel([
-      Row(
-        children: [
-          CircleAvatar(
-            radius: 23,
-            backgroundColor: drawing ? peach : mint,
-            child: Icon(
-              drawing ? Icons.bubble_chart_outlined : Icons.checklist_rounded,
-              color: ink,
-            ),
-          ),
-          const Spacer(),
-          Text(drawing ? '12-CDT' : 'HCQ', style: small),
-        ],
-      ),
-      gap,
-      Text(drawing ? 'My priorities' : 'My resources', style: heading),
-      const SizedBox(height: 6),
-      Text(
-        drawing ? 'Draw 12 circles to show what matters most to you.' : 'Explore the people, knowledge and support you can draw on in six short sections.',
-        style: const TextStyle(height: 1.45),
-      ),
-      gap,
-      if (wide) const Spacer(),
-      if (last != null) ...[
-        Text(
-          draftError ? 'Unsaved changes' : 'Saved ${last['date']}',
-          style: small,
-        ),
-        const SizedBox(height: 8),
-      ],
-      if (draft != null) ...[
-        Text(
-          drawing
-              ? '${geometry(draft).whereType<Data>().length} of 12 drawn'
-              : '${_answered(draft['answers'])} of 56 answered',
-          style: strong,
-        ),
-
-        const SizedBox(height: 8),
-      ],
-      FilledButton(
-        onPressed: () => add(drawing, draft),
-        child: Text(
-          draft != null
-              ? (drawing ? 'Resume drawing' : 'Resume questionnaire')
-              : drawing
-              ? (last == null ? 'Draw my circles' : 'New drawing')
-              : (last == null ? 'Start questionnaire' : 'New questionnaire'),
-        ),
-      ),
-      if (draft != null)
-        TextButton(
-          onPressed: () => add(drawing),
-          child: Text(drawing ? 'New drawing' : 'New questionnaire'),
-        ),
-      if (last != null) ...[
-        const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: () => review(last),
-          child: Text(drawing ? 'View drawing' : 'View answers'),
-        ),
-      ],
-    ]);
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('SDU Health Capital'),
       actions: [
+        if (book.editing == null)
+          IconButton(
+            tooltip: 'Archive',
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: loading || failed || busy ? null : archive,
+          ),
+        IconButton(
+          tooltip: 'Settings',
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: loading ? null : configure,
+        ),
         IconButton(
           tooltip: 'About and privacy',
           icon: const Icon(Icons.info_outline),
           onPressed: () => showAboutDialog(
             context: context,
             applicationName: 'SDU Health Capital',
-            applicationVersion: '0.2.0 • Research preview',
+            applicationVersion: '0.2.2 • Research preview',
             children: const [
               Text(
-                'Use fictional information while testing. Responses, including partial ones, are encrypted on this device. Open a saved entry to delete it. Guided chats are saved with drawings. Standalone chats are temporary. UCloud AI receives selected context and messages in remote mode. Only a confirmed submission sends records or a local transcript to SDU Nextcloud.',
+                'Use fictional information while testing. Responses, including partial ones, are encrypted on this device. Open a saved entry to delete it. Guided chats are saved with drawings. Chat exchanges are saved with this response. Submitted versions remain in the encrypted archive. UCloud AI receives selected context and messages in remote mode. Only a confirmed submission sends records or a local transcript to SDU Nextcloud.',
               ),
               gap,
               SelectableText(
@@ -432,106 +435,6 @@ class _HomeState extends State<Home> {
             gap,
             FilledButton(onPressed: load, child: const Text('Retry')),
           ])
-        : AbsorbPointer(
-            absorbing: busy,
-            child: body([
-              const Text(
-                'What matters to you?',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 32,
-                  height: 1.1,
-                  letterSpacing: -1,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Start with either activity. Both work offline.',
-                style: TextStyle(color: muted, fontSize: 16),
-              ),
-              gap,
-              if (draftError)
-                TextButton(
-                  onPressed: () => store(entries),
-                  child: const Text(
-                    'Changes only in memory. Unlock storage and retry saving.',
-                  ),
-                ),
-              LayoutBuilder(
-                builder: (_, box) => box.maxWidth < 630
-                    ? stack([instrument(false), gap, instrument(true)])
-                    : IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(child: instrument(false, wide: true)),
-                            const SizedBox(width: 16),
-                            Expanded(child: instrument(true, wide: true)),
-                          ],
-                        ),
-                      ),
-              ),
-              gap,
-              panel([
-                const Row(
-                  children: [
-                    Icon(Icons.forum_outlined, color: pine),
-                    SizedBox(width: 10),
-                    Expanded(child: Text('Talk it through', style: strong)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  entries.isEmpty
-                      ? 'Save an activity to reflect on your answers in a conversation.'
-                      : 'Discuss your answers or explore the priorities you haven’t drawn yet. Choose what to include.',
-                ),
-                if (entries.isNotEmpty) ...[
-                  gap,
-                  FilledButton(
-                    onPressed: () => openChat(),
-                    child: const Text('Set up a chat'),
-                  ),
-                ],
-              ], color: mint),
-              gap,
-              if (entries.isNotEmpty) ...[
-                const Text('Saved on this device', style: strong),
-                const SizedBox(height: 8),
-                for (final e in entries)
-                  ListTile(
-                    leading: Icon(
-                      e.containsKey('circles')
-                          ? Icons.bubble_chart_outlined
-                          : Icons.checklist,
-                    ),
-                    title: Text(
-                      e.containsKey('circles')
-                          ? '12-CDT · ${geometry(e).whereType<Data>().length} of 12 drawn'
-                          : 'HCQ · ${_answered(e['answers'])} of 56 answered',
-                    ),
-                    subtitle: Text(e['date']),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => review(e),
-                  ),
-                gap,
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => StudyView(entries: entries),
-                    ),
-                  ),
-                  icon: const Icon(Icons.cloud_upload_outlined),
-                  label: const Text('Share with a study via SDU Nextcloud'),
-                ),
-                gap,
-              ],
-              const Text(
-                'Research preview · Use fictional information only. For reflection, not medical advice.',
-                style: small,
-              ),
-            ]),
-          ),
+        : AbsorbPointer(absorbing: busy, child: checklist()),
   );
 }

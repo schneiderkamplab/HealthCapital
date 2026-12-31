@@ -3,12 +3,14 @@ part of 'editor.dart';
 class _ResourcePicker extends StatelessWidget {
   const _ResourcePicker({
     required this.circles,
+    required this.order,
     required this.selected,
     required this.it,
     required this.onPick,
     required this.named,
   });
   final List<Data?> circles;
+  final List<int> order;
   final int selected;
   final bool it, named;
   final ValueChanged<int> onPick;
@@ -42,8 +44,8 @@ class _ResourcePicker extends StatelessWidget {
                     for (int i = start; i < start + columns; i++)
                       Expanded(
                         child: named
-                            ? entry(context, i)
-                            : Center(child: number(i, side)),
+                            ? entry(context, order[i])
+                            : Center(child: number(order[i], side)),
                       ),
                   ],
                 ),

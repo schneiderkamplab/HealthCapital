@@ -6,15 +6,32 @@ import 'types.dart';
 
 const openPrefix = 'Still open · ';
 
-/// Include only structured answers relevant to resources. Never pass an ID,
-/// a free-text write-in, a drawing note, or the user's raw record to a model.
+bool isWritten(String fact) =>
+    fact.startsWith('Drawing note · ') || fact.startsWith('Write-in · ');
+List<String> writtenResponses(Data entry) {
+  final note = (entry['note'] as String?)?.trim() ?? '';
+  if (entry.containsKey('circles')) {
+    return [if (note.isNotEmpty) 'Drawing note · $note'];
+  }
+  final answers = entry['answers'] as Data;
+  return [
+    for (final q in hcqQuestions.values)
+      if (q.other != null &&
+          answers[q.id] is Data &&
+          (answers[q.id]['selected'] as List).contains(q.other) &&
+          (answers[q.id]['other'] as String? ?? '').trim().isNotEmpty)
+        'Write-in · ${q.label} — ${answers[q.id]['other']}',
+  ];
+}
+
+/// Keep structured responses separate from individually selectable free text.
 List<String> summaries(Data entry) {
   if (entry.containsKey('circles')) {
     final ranks = rankResources((entry['circles'] as List).cast<Data?>());
     return [
       if (ranks.length < 12)
-        '$openPrefix${[for (final (i, c) in (entry['circles'] as List).indexed)
-          if (c == null) healthResources[i].$1].join(' · ')}',
+        '$openPrefix${[for (final i in resourceOrder(entry))
+          if (entry['circles'][i] == null) healthResources[i].$1].join(' · ')}',
       for (final r in ranks)
         'Priority ${r.rank} · ${healthResources[r.index].$1}',
     ];

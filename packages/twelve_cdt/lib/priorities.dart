@@ -1,6 +1,19 @@
 import 'response_history.dart';
 import 'outlines.dart';
 
+/// Return zero-based positions. Saved and exported resource IDs are one-based.
+List<int> resourceOrder(Map<String, dynamic>? drawing) {
+  final ids = drawing?['resourceOrder'];
+  final n = healthResources.length;
+  if (ids is List &&
+      ids.length == n &&
+      ids.toSet().length == n &&
+      ids.every((v) => v is int && v >= 1 && v <= n)) {
+    return [for (final int id in ids) id - 1];
+  }
+  return List.generate(n, (i) => i);
+}
+
 /// Digital adaptation of Beltoft et al. (2026), DOI
 /// 10.1177/16094069261417903. List order fixes the resource numbers.
 const healthResources = [

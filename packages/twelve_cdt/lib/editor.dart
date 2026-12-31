@@ -141,13 +141,16 @@ class PriorityEditor extends StatefulWidget {
     this.onDraft,
     this.allowPartial = false,
     this.initialAutoAdvance,
-    this.onAutoAdvance,
     this.guideBuilder,
+    this.initialFreehand = false,
+    this.allowMode = true,
+    this.allowAdvance = true,
+    this.randomize = false,
   });
+  final bool initialFreehand, allowMode, allowAdvance, randomize;
   final GuideBuilder? guideBuilder;
   final bool connected, demo, allowPartial;
   final bool? initialAutoAdvance;
-  final ValueChanged<bool>? onAutoAdvance;
   final Data? draft;
   final ValueChanged<Data>? onDraft;
   final bool it;
@@ -168,6 +171,14 @@ class _PriorityEditorState extends State<PriorityEditor> {
   bool preview = false, guiding = false;
   bool freehand = false, retry = false;
   late bool autoAdvance;
+  late final List<int> order;
+  Data get preferences => widget.initialAutoAdvance == null
+      ? {}
+      : {
+          'resourceOrder': [for (final i in order) i + 1],
+          'autoAdvance': autoAdvance,
+          'freehand': freehand,
+        };
   Timer? pendingAdvance;
   int? previousIndex;
 
@@ -192,7 +203,9 @@ class _PriorityEditorState extends State<PriorityEditor> {
     previousIndex = null;
     index = i;
     retry = false;
-    if (circles[i] != null) freehand = circles[i]!.containsKey('outline');
+    if (widget.allowMode && circles[i] != null) {
+      freehand = circles[i]!.containsKey('outline');
+    }
     checkpoint();
   }
 
@@ -228,12 +241,19 @@ class _PriorityEditorState extends State<PriorityEditor> {
     super.initState();
     autoAdvance = widget.initialAutoAdvance ?? false;
     final d = widget.draft;
+    order = resourceOrder(d);
+    if (d == null && widget.randomize) order.shuffle();
+    index = order.first;
+    freehand = widget.initialFreehand;
+    if (widget.allowAdvance && d?['autoAdvance'] is bool) {
+      autoAdvance = d!['autoAdvance'];
+    }
     history = ResponseHistory(d?['history']);
     if (d != null) {
       chats = (d['guidedChats'] as List? ?? const []).cast<Data>();
       circles.setAll(0, geometry(d));
       index = d['index'];
-      freehand = d['freehand'];
+      if (widget.allowMode) freehand = d['freehand'] ?? widget.initialFreehand;
       note.text = d['note'];
     }
   }
@@ -247,10 +267,11 @@ class _PriorityEditorState extends State<PriorityEditor> {
     }
     widget.onDraft?.call({
       'circles': circles.toList(),
+      ...preferences,
       if (chats.isNotEmpty) 'guidedChats': chats,
       'note': note.text,
       'index': index,
-      'freehand': freehand,
+      if (widget.initialAutoAdvance == null) 'freehand': freehand,
       'history': history.snapshot(),
     });
   }
@@ -311,7 +332,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
 
   int? get nextOpen {
     for (var step = 1; step < circles.length; step++) {
-      final candidate = (index + step) % circles.length;
+      final candidate = order[(order.indexOf(index) + step) % order.length];
       if (circles[candidate] == null) return candidate;
     }
     return null;
@@ -330,28 +351,40 @@ class _PriorityEditorState extends State<PriorityEditor> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _DrawingProgress(shapes: circles, index: index, it: widget.it),
+        _DrawingProgress(
+          shapes: [for (final i in order) circles[i]],
+          index: order.indexOf(index),
+          it: widget.it,
+        ),
         Row(
           children: [
-            Semantics(
-              label: t('Auto-advance', 'Avanza automaticamente'),
-              child: Switch.adaptive(
-                key: const ValueKey('auto-advance'),
-                value: autoAdvance,
-                onChanged: (enabled) {
-                  cancelAdvance();
-                  setState(() => autoAdvance = enabled);
-                  widget.onAutoAdvance?.call(enabled);
-                },
+            if (widget.allowAdvance) ...[
+              Semantics(
+                label: t('Auto-advance', 'Avanza automaticamente'),
+                child: Switch.adaptive(
+                  key: const ValueKey('auto-advance'),
+                  value: autoAdvance,
+                  onChanged: (enabled) {
+                    cancelAdvance();
+                    setState(() => autoAdvance = enabled);
+                    checkpoint();
+                  },
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                t('Auto-advance', 'Avanza automaticamente'),
-                style: small,
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  t('Auto-advance', 'Avanza automaticamente'),
+                  style: small,
+                ),
               ),
-            ),
+            ] else
+              Expanded(
+                child: Text(
+                  autoAdvance ? "Auto-advance on" : "Auto-advance off",
+                  style: small,
+                ),
+              ),
             if (previous != null)
               IconButton(
                 tooltip: t(
@@ -501,7 +534,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
         builder: (ctx) => SafeArea(
           child: ListView(
             children: [
-              for (int i = 0; i < circles.length; i++)
+              for (final i in order)
                 ListTile(
                   leading: _ResourceIcon(i),
                   title: Text('${i + 1} · ${_resource(i, widget.it)}'),
@@ -774,27 +807,28 @@ class _PriorityEditorState extends State<PriorityEditor> {
   }
 
   List<Widget> tools() => [
-    SegmentedButton<bool>(
-      segments: [
-        ButtonSegment(
-          value: false,
-          icon: const Icon(Icons.circle_outlined),
-          label: Text(t('Circle', 'Cerchio')),
-        ),
-        ButtonSegment(
-          value: true,
-          icon: const Icon(Icons.gesture),
-          label: Text(t('Freehand', 'A mano libera')),
-        ),
-      ],
-      selected: {freehand},
-      showSelectedIcon: false,
-      onSelectionChanged: (v) => setState(() {
-        freehand = v.single;
-        checkpoint();
-        retry = false;
-      }),
-    ),
+    if (widget.allowMode)
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(
+            value: false,
+            icon: const Icon(Icons.circle_outlined),
+            label: Text(t('Circle', 'Cerchio')),
+          ),
+          ButtonSegment(
+            value: true,
+            icon: const Icon(Icons.gesture),
+            label: Text(t('Freehand', 'A mano libera')),
+          ),
+        ],
+        selected: {freehand},
+        showSelectedIcon: false,
+        onSelectionChanged: (v) => setState(() {
+          freehand = v.single;
+          checkpoint();
+          retry = false;
+        }),
+      ),
     const SizedBox(height: 6),
     Text(
       freehand
@@ -819,6 +853,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
       const SizedBox(height: 6),
     ],
     _ResourcePicker(
+      order: order,
       circles: circles,
       selected: index,
       it: widget.it,
@@ -873,7 +908,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
             FilledButton(
               onPressed: () => setState(() {
                 preview = false;
-                select(circles.indexOf(null));
+                select(order.firstWhere((i) => circles[i] == null));
               }),
               child: Text(
                 t(
@@ -910,7 +945,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
           ),
           Text(
             t(
-              'Timing and earlier shapes are saved with the drawing. Notes and history stay out of chat.',
+              'Timing and earlier shapes are saved with the drawing. Edit history stays out of chat.',
               'Orari e forme precedenti vengono salvati. Note e cronologia sono escluse dalla chat.',
             ),
             style: small,
@@ -919,6 +954,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
           FilledButton(
             onPressed: () => Navigator.pop(context, {
               'circles': circles.toList(),
+              ...preferences,
               if (chats.isNotEmpty) 'guidedChats': chats,
               'note': note.text,
               'history': history.finish(),
