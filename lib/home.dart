@@ -425,7 +425,7 @@ class _HomeState extends State<Home> {
           onPressed: () => showAboutDialog(
             context: context,
             applicationName: 'SDU Health Capital',
-            applicationVersion: "0.4.0 • ${tr('Research preview')}",
+            applicationVersion: "0.4.1 • ${tr('Research preview')}",
             children: [
               Text(
                 tr(

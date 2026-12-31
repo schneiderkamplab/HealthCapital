@@ -1,4 +1,4 @@
-# SDU Health Capital 0.4.0
+# SDU Health Capital 0.4.1
 
 **Lead author** — Anna Schneider-Kamp
 
@@ -11,6 +11,8 @@ Choose English, Dansk, Italiano, Română, Slovenčina or Español at launch and
 In Settings → Questionnaire order, shuffle sections, questions within sections and answer options independently. All three are off by default. Display numbers follow the presentation order. Submitted responses with randomization include `questionnaireOrder.sections` (ordered groups of canonical question IDs) and `questionnaireOrder.options` (zero-based option indices in presentation order). Saved responses retain their order across restarts, language switches and amendments.
 
 When leaving a questionnaire section with missing answers, return to its first unanswered question or explicitly skip the remainder. Partial responses are allowed.
+
+Language choices include offline flags from [flag-icons 7.10.0](https://github.com/lipis/flag-icons) ([MIT license](assets/flags/LICENSE.txt)).
 
 Edit the six UTF-8 JSON files in [assets/languages](assets/languages). Keep question IDs, option indices, resource numbers and numbered placeholders stable. Run `flutter test test/languages_test.dart` after edits.
 
@@ -93,7 +95,7 @@ The paper protocol allows a circle outside the boundary to indicate no importanc
 
 Exports containing this choice in the response or included history use `12-CDT-digital-4`. Each zero is stored as `{"notImportant":true,"area":0}` in its existing resource slot. A blank remains `null`. The time-stamped history records a `notImportant` event when the choice is made. Earlier response formats remain readable.
 
-## Browser preview (0.4.0)
+## Browser preview (0.4.1)
 
 Use fictional responses in a dedicated browser profile. Open the preview over HTTPS or loopback. The web app shares the native checklist, questionnaire, freehand and circle editor, guided chat, review and amendment screens.
 

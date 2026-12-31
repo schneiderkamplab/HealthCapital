@@ -13,6 +13,30 @@ const languages = {
   'es': 'Español',
 };
 
+class LanguageFlag extends StatelessWidget {
+  const LanguageFlag(this.code, {super.key});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    final country = switch (code) {
+      'en' => 'gb',
+      'da' => 'dk',
+      _ => code,
+    };
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: Image(
+        image: ExactAssetImage('assets/flags/$country.png'),
+        width: 28,
+        height: 21,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+}
+
 final participantLanguage = ValueNotifier<String?>(null);
 
 final _catalogs = <String, Language>{};
@@ -93,6 +117,8 @@ class _PickerState extends State<LanguagePicker> {
                         onPressed: busy ? null : () => choose(entry.key),
                         child: Row(
                           children: [
+                            LanguageFlag(entry.key),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 entry.value,

@@ -73,6 +73,9 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
+      'flag-icons',
+    ], await rootBundle.loadString('assets/flags/LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks([
       'llama.cpp',
     ], await rootBundle.loadString('tool/llama.cpp.txt'));
   });

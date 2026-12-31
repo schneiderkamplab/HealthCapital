@@ -1,16 +1,15 @@
 // The Flutter Chrome test harness does not serve the application's root bundle.
-// Feed its asset channel the same JSON files as a native test. The browser
+// Feed its asset channel the same translations and flags as a native test. The browser
 // smoke test separately exercises the packaged files through HTTP.
 import 'dart:convert';
 import 'dart:io';
 
 void main() {
   final assets = {
-    for (final file in Directory(
-      'assets/languages',
-    ).listSync().whereType<File>())
-      if (file.path.endsWith('.json'))
-        file.uri.pathSegments.last: base64Encode(file.readAsBytesSync()),
+    for (final folder in ['assets/languages', 'assets/flags'])
+      for (final file in Directory(folder).listSync().whereType<File>())
+        if (file.path.endsWith('.json') || file.path.endsWith('.png'))
+          file.uri.pathSegments.last: base64Encode(file.readAsBytesSync()),
   };
   stdout.write("""
 import 'dart:convert';

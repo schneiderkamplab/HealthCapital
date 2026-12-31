@@ -147,7 +147,7 @@ class _SettingsState extends State<DrawingSettingsPage> {
               children: [
                 Card(
                   child: ListTile(
-                    leading: const Icon(Icons.language),
+                    leading: LanguageFlag(Language.current.code),
                     title: Text(tr('Language')),
                     subtitle: Text(languages[Language.current.code]!),
                     trailing: const Icon(Icons.chevron_right),

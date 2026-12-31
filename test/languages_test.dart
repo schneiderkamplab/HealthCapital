@@ -154,6 +154,7 @@ void main() {
     await tap('Done');
     expect(sent, 1);
     expect(find.byType(LanguagePicker), findsOneWidget);
+    expect(find.byType(LanguageFlag), findsNWidgets(6));
     expect(v.saved.single['snapshot'], isNotNull);
     await tap('Dansk');
     expect(find.text(tr('Start questionnaire')), findsOneWidget);
@@ -204,6 +205,19 @@ void main() {
       expect(find.byType(Home), findsNothing);
       Future<void> choose(String lang) async {
         final button = find.byKey(ValueKey('language-$lang'));
+        final flag = t.widget<Image>(
+          find.descendant(of: button, matching: find.byType(Image)),
+        );
+        final country = const {
+          'en': 'gb',
+          'da': 'dk',
+          'it': 'it',
+          'ro': 'ro',
+          'sk': 'sk',
+          'es': 'es',
+        }[lang];
+        expect(flag.image, ExactAssetImage('assets/flags/$country.png'));
+        expect(flag.excludeFromSemantics, isTrue);
         await t.ensureVisible(button);
         await t.tap(button);
         await t.pumpAndSettle();
@@ -214,6 +228,7 @@ void main() {
       expect(find.text(tr('What matters for your health?')), findsOneWidget);
       await t.tap(find.byTooltip(tr('Settings')));
       await t.pumpAndSettle();
+      expect(t.widget<LanguageFlag>(find.byType(LanguageFlag)).code, code);
       await t.tap(find.text(tr('Language')));
       await t.pumpAndSettle();
       await choose(code == 'en' ? 'da' : 'en');

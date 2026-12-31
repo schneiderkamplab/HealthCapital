@@ -1,7 +1,7 @@
 name: sdu_health_capital
 description: Private reflection on health priorities and resources.
 publish_to: none
-version: 0.4.0+8
+version: 0.4.1+9
 environment:
   sdk: ^3.13.4
 dependencies:
@@ -26,6 +26,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/languages/
+    - assets/flags/
     - tool/llama.cpp.txt
   config:
     enable-swift-package-manager: false
