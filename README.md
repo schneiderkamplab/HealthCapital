@@ -1,4 +1,4 @@
-# SDU Health Capital 0.2.2
+# SDU Health Capital 0.2.3
 
 **Lead author** — Anna Schneider-Kamp
 
@@ -41,19 +41,19 @@ A saved assessment can include a history object. Its startedAt and completedAt f
 
 - HCQ events are answer, change and clear. Each saved selection is a complete snapshot. A valid typed field commits on leaving the field, submission, page change or after 1.2 seconds without typing. Its timestamp is the last edit. A pause can retain a partial entry. Changes within that interval are grouped. An earlier ID or write-in can remain in history even if cleared.
 - Drawing events are draw, redraw, resize, move and clear. Completed strokes and slider adjustments store the whole resulting shape. A clear has a null value. Earlier shapes remain in the history. No pressure, zoom gestures, rejected strokes or per-keystroke note histories are collected.
-- Opening Response history on a saved record shows the sequence. Back and Save preserve the same encrypted response. Resume updates it in place. New starts a separate response. In-progress responses use completedAt for the latest saved snapshot. Chat can include structured answers, drawn priorities and open resources. Valid partial records can be selected for confirmed study sharing. Partial drawings use 12-CDT-digital-3, with null for each omitted resource in the fixed 12-slot array. Only drawn shapes count towards area shares and ranks. History is excluded from chat summaries. Use synthetic data until participant information, storage and retention have been reviewed.
+- Opening Response history on a saved record shows the sequence. Back and Save preserve the same encrypted response. Resume updates it in place. New starts a separate response. In-progress responses use completedAt for the latest saved snapshot. Chat can include structured answers, drawn priorities and open resources. Valid partial records can be selected for confirmed study sharing. Partial drawings without an explicit zero use 12-CDT-digital-3, with null for each omitted resource in the fixed 12-slot array. Only drawn shapes count towards area shares and ranks. History is excluded from chat summaries. Use synthetic data until participant information, storage and retention have been reviewed.
 
 Study review preselects Include response history. Uncheck it to share final responses only. The participant ID and write-in switches also filter historical values. These switches do not redact text typed separately in a chat.
 
 ## Guided 12-CDT reflection
 
-Include the “Still open” item in chat setup and send the suggestion about remaining priorities or ask for help with the remaining resources. The app opens the first undrawn resource in the saved drawing order. Each opening question is written in advance. The selected model handles follow-ups using only the current resource and its own discussion. Next advances, Skip leaves the resource available for later, and Revisit returns to a previous question. Pause switches back to general chat with the selected context. Discussion progress lasts for the current chat and never changes the drawing. A shared local transcript includes the visible navigation turns.
+Include the “Still open” item in chat setup and send the suggestion about remaining priorities or ask for help with the remaining resources. The app opens the first unanswered resource in the saved drawing order. Each opening question is written in advance. The selected model handles follow-ups using only the current resource and its own discussion. Next advances, Skip leaves the resource available for later, and Revisit returns to a previous question. Pause switches back to general chat with the selected context. Discussion progress lasts for the current chat and never changes the drawing. A shared local transcript includes the visible navigation turns.
 
 The offline macOS test entry point in tool/guide_fixture.dart requires the downloaded Gemma 4 E4B Q4_K_M preset. It uses synthetic inputs and the same inference engine as the app. Build the user-facing app from lib/main.dart.
 
 ## Moving between 12-CDT resources
 
-Auto-advance starts off. Its switch applies to this drawing across ordinary and full-screen views. When enabled, after a successful stroke the editor highlights the resource for 600 ms, then selects the next undrawn resource in order, wrapping around if needed. The 12 segments represent individual resources. Use the curved arrow to edit the previous shape or the resource picker to jump directly to another one. The slider allows repeated adjustments until Next. After the last stroke, review opens without submitting or sharing anything.
+Auto-advance starts off. Its switch applies to this drawing across ordinary and full-screen views. When enabled, after a successful stroke or an explicit zero the editor highlights the resource for 600 ms, then selects the next unanswered resource in order, wrapping around if needed. The 12 segments represent individual resources. Use the curved arrow to edit the previous shape or the resource picker to jump directly to another one. The slider allows repeated adjustments until Next. After the last stroke, review opens without submitting or sharing anything.
 
 ### Guided chats in the drawing editor
 
@@ -72,3 +72,11 @@ Resource numbers stay fixed. The list, progress bar, Next, Skip and guided discu
 After SDU Nextcloud confirms an upload, the encrypted archive keeps the full local response alongside the exact submitted JSON and receipt. The next checklist starts empty. Open Archive to inspect a version or amend a separate copy. Save & return leaves the amendment in the archive and restores your active checklist. Resubmitting creates a new file with the earlier receipt in amendsReceipt. Check the selection each time. The archive is accessible to anyone using the unlocked app. Use fictional data only.
 
 Earlier installations keep the latest entry per activity on the checklist. Older attempts are separate entries in Archive. They have no submission receipt.
+
+### Drawing prompts
+
+The English and Italian resource labels, brief explanations and optional examples follow the twelve topics in [Beltoft et al. (2026)](https://doi.org/10.1177/16094069261417903) and [Cancer Prevention at Work, D5.1, pp. 43–52](https://doi.org/10.5281/zenodo.15863743). The guided chat uses the same topics. Each circle expresses how much something matters to the participant’s health. Its size does not measure how much of a resource the person has. The examples and prompts are aids written for this app.
+
+The paper protocol allows a circle outside the boundary to indicate no importance. In the app, select **Not important to me**. This counts as an answer with zero area. Tap again to clear it or draw to replace it. The guide moves past answered items. Review lists these answers separately from ranked shapes and unanswered items.
+
+Exports containing this choice in the response or included history use `12-CDT-digital-4`. Each zero is stored as `{"notImportant":true,"area":0}` in its existing resource slot. A blank remains `null`. The time-stamped history records a `notImportant` event when the choice is made. Earlier response formats remain readable.

@@ -39,6 +39,7 @@ class ResponseTimeline extends StatelessWidget {
         ? (it ? healthResources[index].$2 : healthResources[index].$1)
         : 'HCQ $item';
     final action = switch (e['action']) {
+      'notImportant' => t('Not important to me', 'Non è importante per me'),
       'clear' => t('Cleared', 'Cancellato'),
       'change' => t('Changed', 'Modificato'),
       'redraw' => t('Redrawn', 'Ridisegnato'),
@@ -49,6 +50,8 @@ class ResponseTimeline extends StatelessWidget {
     };
     final result = value == null
         ? ''
+        : isDrawing && isNotImportant(value)
+        ? '0%'
         : isDrawing
         ? '${value.containsKey("outline") ? t("Freehand", "A mano libera") : t("Circle", "Cerchio")} · ${(100 * shapeArea(value) / (math.pi * boardRadius * boardRadius)).toStringAsFixed(2)}%'
         : describe!(item, value);

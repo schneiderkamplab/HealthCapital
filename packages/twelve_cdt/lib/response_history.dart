@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'outlines.dart' show Data;
+import 'outlines.dart' show Data, isNotImportant;
 
 String _now() => DateTime.now().toUtc().toIso8601String();
 
@@ -113,7 +113,7 @@ bool validHistory(
     return false;
   }
   final actions = drawing
-      ? const {'draw', 'redraw', 'move', 'resize', 'clear'}
+      ? const {'draw', 'redraw', 'move', 'resize', 'notImportant', 'clear'}
       : const {'answer', 'change', 'clear'};
   for (final e in data['events']) {
     if (e is! Data ||
@@ -121,6 +121,8 @@ bool validHistory(
         !_date(e['at']) ||
         e['item'] is! String ||
         !actions.contains(e['action']) ||
+        (drawing &&
+            (e['action'] == 'notImportant') != isNotImportant(e['value'])) ||
         !e.containsKey('value') ||
         (e['action'] == 'clear') != (e['value'] == null) ||
         !check(e['item'], e['value'])) {

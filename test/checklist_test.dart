@@ -19,6 +19,11 @@ void main() {
       addTearDown(() => t.binding.setSurfaceSize(null));
       await t.pumpWidget(HealthCapital(vault: Memory()));
       await t.pumpAndSettle();
+      expect(find.text('What matters for your health?'), findsOneWidget);
+      expect(find.text('My everyday life'), findsOneWidget);
+      expect(find.text('My health priorities'), findsOneWidget);
+      expect(find.text('Talk it through'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'HCQ|12-CDT')), findsNothing);
       expect(find.text('0 of 3 complete'), findsOneWidget);
       expect(
         t.widgetList<HcqArt>(find.byType(HcqArt)).map((art) => art.section),
@@ -27,6 +32,41 @@ void main() {
       expect(find.text('Review partial submission'), findsOneWidget);
     });
   }
+  testWidgets('Each activity is reachable in every order on a small phone', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    const actions = ['Start questionnaire', 'Draw my circles', 'Open chat'];
+    for (final order in const [
+      [0, 1, 2],
+      [0, 2, 1],
+      [1, 0, 2],
+      [1, 2, 0],
+      [2, 0, 1],
+      [2, 1, 0],
+    ]) {
+      final vault = Memory()
+        ..saved = [
+          {'activityOrder': order, 'exchanges': <Data>[]},
+        ];
+      await t.pumpWidget(HealthCapital(key: UniqueKey(), vault: vault));
+      await t.pumpAndSettle();
+      double previous = -1;
+      for (final id in order) {
+        final action = find.text(actions[id]);
+        final top = t.getTopLeft(action).dy;
+        expect(top, greaterThan(previous));
+        previous = top;
+      }
+      for (final id in order) {
+        final action = find.text(actions[id]);
+        await t.ensureVisible(action);
+        await t.pumpAndSettle();
+        expect(action.hitTestable(), findsOneWidget);
+      }
+    }
+  });
   test(
     'Archive revisions and current response remain isolated over restart',
     () async {

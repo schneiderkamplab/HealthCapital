@@ -1,3 +1,4 @@
+import 'package:twelve_cdt/resource_examples.dart';
 import 'package:twelve_cdt/priorities.dart';
 
 import 'reflection.dart';
@@ -7,18 +8,18 @@ const guidePrompt =
     'Help me think through my remaining priorities, one at a time.';
 
 const _questions = [
-  'When does support from a friend make a difference to your health, if at all?',
-  'How do your relationships with family affect how you look after yourself?',
-  'How much does knowing about illnesses in your family matter to the decisions you make about your health?',
-  'Think of a visit with a care provider. How important is it to you to have time to ask questions and understand the answers?',
-  'What difference, if any, does publicly funded care make to how you look after your health?',
-  'When you have a health question, how important is it to be able to find information you trust?',
-  'When do skills you learned at school or through training help you look after your health?',
-  'How much does being able to understand health information in another language matter to you?',
-  'How important is access to a phone, computer or the internet for managing your health?',
-  'How much does being able to pay for appointments or medicines matter to your health?',
-  'What difference does the cost of nutritious food make to how you eat?',
-  'How important is having time and ways to recover from stress in your daily life?',
+  'How much do your relationships with friends matter to your health?',
+  'How important to your health are your relationships with family members?',
+  'How much does your family’s history of illness matter to your own health?',
+  'How important to your health is the way you and health professionals communicate with each other?',
+  'How much do government attention and support for the health care system matter to your health?',
+  'How important is it to you that information about health and illness is available when you need it?',
+  'What difference, if any, has your education made to your health?',
+  'How much does understanding another language matter to your health?',
+  'How important to your health is having digital technology available when you need it?',
+  'How much does being able to afford medicines and health care matter to your health?',
+  'How important to your health is being able to afford healthy food of good quality?',
+  'How much does your ability to handle stress matter to your health?',
 ];
 
 enum GuideAction { start, next, skip, revisit, pause }
@@ -50,6 +51,26 @@ class ResourceGuide {
   int get covered => topics.length - queue.length - skipped.length;
   Iterable<int> get previous => visited.reversed.where((i) => i != current);
 
+  static final _topicsByWord = _indexTopics();
+  static Map<String, Set<int>> _indexTopics() {
+    final index = <String, Set<int>>{};
+    for (final (i, label) in healthResources.indexed) {
+      for (final word in label.$1.toLowerCase().split(RegExp(r'[^a-z]+'))) {
+        if (const {
+          'about',
+          'with',
+          'other',
+          'able',
+          'understand',
+        }.contains(word)) {
+          continue;
+        }
+        (index[word] ??= <int>{}).add(i);
+      }
+    }
+    return index;
+  }
+
   int? revisitTarget(String text) {
     final s = text.toLowerCase();
     if (!RegExp(r'\b(revisit|go back to|return to|back to)\b').hasMatch(s)) {
@@ -58,7 +79,20 @@ class ResourceGuide {
     if (s.contains('skipped')) {
       return previous.where(skipped.contains).firstOrNull;
     }
-    return previous.where((i) => s.contains(name(i).toLowerCase())).firstOrNull;
+    final exact = previous
+        .where((i) => s.contains(name(i).toLowerCase()))
+        .firstOrNull;
+    if (exact != null) return exact;
+    // Allow a short topic name only when it identifies a single resource.
+    final matches = <int>{};
+    for (final word
+        in s.split(RegExp(r'[^a-z]+')).where((w) => w.length >= 4)) {
+      final ids = _topicsByWord[word];
+      if (ids != null && ids.length == 1) matches.add(ids.single);
+    }
+    return matches.length == 1 && previous.contains(matches.single)
+        ? matches.single
+        : null;
   }
 
   GuideAction? intent(String message) {
@@ -148,15 +182,24 @@ class ResourceGuide {
 class ResourceDiscussion {
   final _turns = <int, List<Data>>{};
   List<Data> turns(int i) => List.unmodifiable(_turns[i] ?? const <Data>[]);
-  String opening(int i) => _questions[i];
-  List<Data> messages(int i, String text, {List<Data>? history}) {
+  String opening(int i, {bool notImportant = false}) => notImportant
+      ? 'You marked this as “Not important to me”. You can move on or change your answer.'
+      : _questions[i];
+  List<Data> messages(
+    int i,
+    String text, {
+    List<Data>? history,
+    bool notImportant = false,
+  }) {
     final turns = history ?? _turns[i] ?? [];
     final context = conversation([], turns, text);
+    final examples = resourceExamples[i].map((pair) => pair.$1).join(' ');
     context.first['content'] =
         '''$instructions
 This is a guided 12-CDT discussion. The ONLY topic for this turn is "${healthResources[i].$1}". ${resourceDescriptions[i].$1}
-Opening question asked by the guide: ${_questions[i]}
-Respond to the person's latest message about this topic. Answer a direct question if asked. Ask ONE short, specific follow-up about a detail they mentioned. Never infer importance from what they use, its cost or how often they use it. Avoid putting words in their mouth or repeating the last question. If they are unsure, offer one everyday example. Avoid lists, other topics, comparing priorities, or asking them to pick a topic. Do not prescribe a circle size. The app handles navigation. Respect a wish not to elaborate. Use plain language.''';
+Guide: ${opening(i, notImportant: notImportant)}
+${notImportant ? 'This resource is answered with zero area. Accept the answer. Respond only to what the person asks. Do not ask for a reason, a follow-up or a circle.' : 'Ask ONE short, specific follow-up about a detail they mentioned.'}
+Respond to the person's latest message about this topic. Answer a direct question if asked. Explore how much this matters to their health. Never infer importance from how much they have, what they use, its cost or how often they use it. Avoid putting words in their mouth or repeating the last question. ${notImportant ? '' : 'If they are unsure, offer one of these optional examples in their language. Never assume an example describes them. $examples'} Avoid lists, other topics, comparing priorities, or asking them to pick a topic. Do not prescribe a circle size. The app handles navigation. Respect a wish not to elaborate. Use plain language.''';
     return context;
   }
 

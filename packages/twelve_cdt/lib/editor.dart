@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart'
         PointerUpEvent;
 
 import 'priorities.dart';
+import 'resource_examples.dart';
 import 'outlines.dart';
 import 'response_history.dart';
 part 'board.dart';
@@ -48,6 +49,9 @@ String _description(int index, bool it) =>
 List<Data?> geometry(Data drawing) =>
     (drawing['circles'] as List).cast<Data?>();
 
+String _zeroLabel(bool it) =>
+    it ? 'Non è importante per me' : 'Not important to me';
+
 class DrawingReport extends StatelessWidget {
   const DrawingReport(this.circles, this.it, {super.key});
   final List<Data?> circles;
@@ -55,12 +59,17 @@ class DrawingReport extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ranked = rankResources(circles);
+    final zeros = [
+      for (final (i, c) in circles.indexed)
+        if (isNotImportant(c)) _resource(i, it),
+    ];
+    final answered = ranked.length + zeros.length;
     return stack([
-      if (ranked.length < circles.length) ...[
+      if (answered < circles.length) ...[
         Text(
           it
-              ? 'Disegno parziale · ${ranked.length}/12'
-              : 'Partial drawing · ${ranked.length} of 12',
+              ? 'Disegno parziale · $answered/12'
+              : 'Partial drawing · $answered of 12',
           style: heading,
         ),
         Text(
@@ -74,19 +83,26 @@ class DrawingReport extends StatelessWidget {
           ].join(' · '),
         ),
       ],
-      _Board(circles: circles),
-      Text(
-        it
-            ? 'Ordine per area · A parità di area il posto è condiviso.'
-            : 'Ranked by area · Equal sizes share a rank.',
-        style: strong,
-      ),
-      Text(
-        it
-            ? 'Percentuali dell’area totale dei cerchi disegnati. Indicano importanza personale, non disponibilità o rischio.'
-            : 'Shares of the drawn shapes’ combined area reflect personal importance, not access or risk.',
-        style: small,
-      ),
+      if (zeros.isNotEmpty) ...[
+        Text('${_zeroLabel(it)} · 0%', style: strong),
+        Text(zeros.join(' · ')),
+        gap,
+      ],
+      if (ranked.isNotEmpty) ...[
+        _Board(circles: circles),
+        Text(
+          it
+              ? 'Ordine per area · A parità di area il posto è condiviso.'
+              : 'Ranked by area · Equal sizes share a rank.',
+          style: strong,
+        ),
+        Text(
+          it
+              ? 'Percentuali dell’area totale dei cerchi disegnati. Indicano importanza personale, non disponibilità o rischio.'
+              : 'Shares of the drawn shapes’ combined area reflect personal importance, not access or risk.',
+          style: small,
+        ),
+      ],
       for (final r in ranked)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -126,6 +142,7 @@ class DrawingReport extends StatelessWidget {
 
 typedef GuideBuilder = Widget Function(
   int resource,
+  bool notImportant,
   VoidCallback? skip,
   List<Data> saved,
   ValueChanged<List<Data>> save,
@@ -203,7 +220,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
     previousIndex = null;
     index = i;
     retry = false;
-    if (widget.allowMode && circles[i] != null) {
+    if (widget.allowMode && circles[i] != null && !isNotImportant(circles[i])) {
       freehand = circles[i]!.containsKey('outline');
     }
     checkpoint();
@@ -277,6 +294,27 @@ class _PriorityEditorState extends State<PriorityEditor> {
   }
 
   bool expanded = false;
+  Widget importanceChoice() {
+    final selected = isNotImportant(circles[index]);
+    return FilterChip(
+      key: const ValueKey('not-important'),
+      label: Text(_zeroLabel(widget.it)),
+      selected: selected,
+      onSelected: (value) {
+        if (!value) {
+          clear();
+          return;
+        }
+        history.shape(index, 'notImportant', noImportance);
+        setState(() {
+          retry = false;
+          circles[index] = noImportance;
+        });
+        afterDrawing();
+      },
+    );
+  }
+
   void clear() {
     cancelAdvance();
     history.shape(index, 'clear', null);
@@ -306,7 +344,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
   bool creating = false;
   void resize(double value) {
     cancelAdvance();
-    final c = circles[index];
+    final c = isNotImportant(circles[index]) ? null : circles[index];
     final a = index * math.pi / 6 - math.pi / 2;
     setState(
       () => circles[index] = _circle(
@@ -538,7 +576,11 @@ class _PriorityEditorState extends State<PriorityEditor> {
                 ListTile(
                   leading: _ResourceIcon(i),
                   title: Text('${i + 1} · ${_resource(i, widget.it)}'),
-                  subtitle: Text(_description(i, widget.it)),
+                  subtitle: Text(
+                    isNotImportant(circles[i])
+                        ? '${_zeroLabel(widget.it)} · 0%'
+                        : _description(i, widget.it),
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -574,6 +616,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
     final next = nextOpen;
     final panel = widget.guideBuilder!(
       index,
+      isNotImportant(circles[index]),
       circles[index] == null && next != null ? () => moveTo(next) : null,
       chats,
       saveChats,
@@ -629,9 +672,7 @@ class _PriorityEditorState extends State<PriorityEditor> {
       });
     }
 
-    final narrow =
-        MediaQuery.sizeOf(context).width < 550 &&
-        widget.initialAutoAdvance != null;
+    final narrow = MediaQuery.sizeOf(context).width < 720;
     final label = '${index + 1} · ${_resource(index, widget.it)}';
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -655,7 +696,10 @@ class _PriorityEditorState extends State<PriorityEditor> {
             _HelpButton(index, widget.it),
             IconButton(
               tooltip: t('Clear shape', 'Cancella forma'),
-              onPressed: circles[index] == null ? null : clear,
+              onPressed:
+                  circles[index] == null || isNotImportant(circles[index])
+                  ? null
+                  : clear,
               icon: const Icon(Icons.delete_outline),
             ),
             IconButton(
@@ -707,6 +751,8 @@ class _PriorityEditorState extends State<PriorityEditor> {
                     textAlign: TextAlign.center,
                   ),
                 ),
+              if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                importanceChoice(),
               Expanded(child: guiding ? guidedBoard(board) : board),
             ],
           ),
@@ -740,9 +786,12 @@ class _PriorityEditorState extends State<PriorityEditor> {
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
+                importanceChoice(),
                 if (freehand)
                   TextButton.icon(
-                    onPressed: current == null ? null : clear,
+                    onPressed: current == null || isNotImportant(current)
+                        ? null
+                        : clear,
                     icon: const Icon(Icons.delete_outline),
                     label: Text(t('Clear shape', 'Cancella forma')),
                   )
@@ -751,7 +800,9 @@ class _PriorityEditorState extends State<PriorityEditor> {
                     children: [
                       IconButton(
                         tooltip: t('Clear circle', 'Cancella cerchio'),
-                        onPressed: current == null ? null : clear,
+                        onPressed: current == null || isNotImportant(current)
+                            ? null
+                            : clear,
                         icon: const Icon(Icons.delete_outline),
                       ),
                       Expanded(
@@ -766,7 +817,9 @@ class _PriorityEditorState extends State<PriorityEditor> {
                           divisions: 1000,
                           onChangeStart: (_) {
                             sliding = true;
-                            creating = circles[index] == null;
+                            creating =
+                                circles[index] == null ||
+                                isNotImportant(circles[index]);
                           },
                           onChanged: resize,
                           onChangeEnd: (_) {

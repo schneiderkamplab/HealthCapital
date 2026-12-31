@@ -127,7 +127,11 @@ class _BoardState extends State<_Board> {
                   ? (widget.it
                         ? 'Disegna una forma chiusa per misurare l’area'
                         : 'Trace a loop to measure its area')
-                  : '${stroke.isEmpty ? "" : "≈ "}${percentage < .1 ? "<0.1" : percentage.toStringAsFixed(1)}% ${widget.it ? "dell’area totale" : "of the board"}',
+                  : '${stroke.isEmpty ? "" : "≈ "}${percentage == 0
+                        ? '0'
+                        : percentage < .1
+                        ? "<0.1"
+                        : percentage.toStringAsFixed(1)}% ${widget.it ? "dell’area totale" : "of the board"}',
               style: small,
               textAlign: TextAlign.center,
             ),
@@ -294,8 +298,11 @@ class _CirclePainter extends CustomPainter {
     );
     final indices = [
       for (int i = 0; i < items.length; i++)
-        if (i != selected && items[i] != null) i,
-      if (stroke.isEmpty && selected != null && items[selected!] != null)
+        if (i != selected && items[i] != null && !isNotImportant(items[i])) i,
+      if (stroke.isEmpty &&
+          selected != null &&
+          items[selected!] != null &&
+          !isNotImportant(items[selected!]))
         selected!,
     ];
     Offset project(Offset p) => mid + p * scale;

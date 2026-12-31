@@ -63,10 +63,47 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(board, findsOneWidget);
-    expect(find.textContaining('support from a friend'), findsOneWidget);
+    expect(
+      find.textContaining('your relationships with friends'),
+      findsOneWidget,
+    );
     return model;
   }
 
+  testWidgets(
+    'Guided chat accepts zero, advances, and respects it when revisited',
+    (t) async {
+      Data? last;
+      final model = await open(
+        t,
+        const Size(1350, 850),
+        save: (data) => last = data,
+      );
+      await t.tap(find.text('Not important to me'));
+      await t.pump(const Duration(milliseconds: 750));
+      await t.pumpAndSettle();
+      expect(last!['circles'][0]['area'], 0);
+      expect(
+        find.text('2 · My relationships with family members'),
+        findsWidgets,
+      );
+      await t.tap(
+        find.byTooltip('Edit previous · My relationships with friends'),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Skip'), findsNothing);
+      expect(find.textContaining('You marked this'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'How do I move on?');
+      await t.tap(find.byTooltip('Send message'));
+      await t.pump();
+      expect(
+        model.requests.single.first['content'],
+        contains('answered with zero area'),
+      );
+      model.replies.single.complete('Tap the arrow.');
+      await t.pumpAndSettle();
+    },
+  );
   testWidgets(
     'A late reply stays with the circle discussed, even after advancing',
     (t) async {
@@ -76,7 +113,10 @@ void main() {
       await t.pump();
       await t.tap(board);
       await t.pump(const Duration(milliseconds: 800));
-      expect(find.text('2 · Family relationships'), findsWidgets);
+      expect(
+        find.text('2 · My relationships with family members'),
+        findsWidgets,
+      );
       model.replies.single.complete('How does walking together help?');
       await t.pumpAndSettle();
       expect(find.textContaining('walking'), findsNothing);
@@ -86,7 +126,9 @@ void main() {
       expect(model.requests.last.toString(), isNot(contains('walking')));
       model.replies.last.complete('Which ones?');
       await t.pumpAndSettle();
-      await t.tap(find.byTooltip('Edit previous · Friendships'));
+      await t.tap(
+        find.byTooltip('Edit previous · My relationships with friends'),
+      );
       await t.pumpAndSettle();
       expect(find.text('How does walking together help?'), findsOneWidget);
       expect(find.text('Which ones?'), findsNothing);
@@ -106,7 +148,9 @@ void main() {
       await t.tap(find.text('Skip'));
       await t.pumpAndSettle();
       expect(find.text('unfinished'), findsNothing);
-      await t.tap(find.byTooltip('Edit previous · Friendships'));
+      await t.tap(
+        find.byTooltip('Edit previous · My relationships with friends'),
+      );
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Hide chat'));
       await t.pumpAndSettle();
@@ -118,7 +162,10 @@ void main() {
       expect(model.requests, isEmpty);
       await t.tap(board);
       await t.pump(const Duration(milliseconds: 800));
-      expect(find.text('2 · Family relationships'), findsOneWidget);
+      expect(
+        find.text('2 · My relationships with family members'),
+        findsOneWidget,
+      );
     },
   );
 

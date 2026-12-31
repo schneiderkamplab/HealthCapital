@@ -92,15 +92,18 @@ class Submission {
       final history = includeHistory ? e['history'] : null;
       final extra = <String, dynamic>{'history': ?history};
       if (drawing) {
-        if (!validDrawing({
+        final response = <String, dynamic>{
           'circles': e['circles'],
           'note': e['note'],
           ...extra,
-        }, allowPartial: true)) {
+        };
+        if (!validDrawing(response, allowPartial: true)) {
           throw const Problem('Invalid drawing.');
         }
         records.add({
-          'instrument': (e['circles'] as List).contains(null)
+          'instrument': usesExplicitZero(response)
+              ? explicitZeroVersion
+              : (e['circles'] as List).contains(null)
               ? '12-CDT-digital-3'
               : (e['circles'] as List).any((c) => c.containsKey('outline'))
               ? '12-CDT-digital-2'

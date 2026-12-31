@@ -70,7 +70,7 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
     await restore();
   }
 
-  Future<void> send(int i) async {
+  Future<void> send(int i, bool notImportant) async {
     final draft = drafts[i]!;
     final text = draft.text.trim();
     if (text.isEmpty || pending != null) return;
@@ -97,7 +97,7 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
     ];
     final sent = <String, dynamic>{
       'resource': i + 1,
-      'opening': discussion.opening(i),
+      'opening': discussion.opening(i, notImportant: notImportant),
       'local': local,
       'sentAt': DateTime.now().toUtc().toIso8601String(),
       'message': text,
@@ -106,7 +106,12 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
     draft.clear();
     try {
       final answer = await model!.engine.reply(
-        discussion.messages(i, text, history: history),
+        discussion.messages(
+          i,
+          text,
+          history: history,
+          notImportant: notImportant,
+        ),
       );
       if (!mounted || cancelled) return;
       publish([
@@ -131,6 +136,7 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
 
   Widget panel(
     int i,
+    bool notImportant,
     VoidCallback? skip,
     List<Data> saved,
     ValueChanged<List<Data>> save,
@@ -226,7 +232,7 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Text(
-                        discussion.opening(i),
+                        discussion.opening(i, notImportant: notImportant),
                         style: const TextStyle(fontSize: 16, height: 1.35),
                       ),
                     ),
@@ -237,7 +243,9 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Text(
-                    'Draw when ready, or talk it through. $status.',
+                    notImportant
+                        ? 'Answered · 0% area · $status'
+                        : 'Draw when ready, or talk it through. $status.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -252,7 +260,7 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                         onTapOutside: (_) =>
                             FocusManager.instance.primaryFocus?.unfocus(),
                         textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => send(i),
+                        onSubmitted: (_) => send(i, notImportant),
                         decoration: InputDecoration(
                           isDense: true,
                           border: const OutlineInputBorder(),
@@ -283,7 +291,9 @@ class _GuidedDrawingState extends State<GuidedDrawing> {
                               ? Icons.settings_outlined
                               : Icons.send_rounded,
                         ),
-                        onPressed: engine == null ? choose : () => send(i),
+                        onPressed: engine == null
+                            ? choose
+                            : () => send(i, notImportant),
                       ),
                   ],
                 ),

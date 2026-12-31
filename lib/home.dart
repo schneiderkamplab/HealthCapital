@@ -407,7 +407,7 @@ class _HomeState extends State<Home> {
           onPressed: () => showAboutDialog(
             context: context,
             applicationName: 'SDU Health Capital',
-            applicationVersion: '0.2.2 • Research preview',
+            applicationVersion: '0.2.3 • Research preview',
             children: const [
               Text(
                 'Use fictional information while testing. Responses, including partial ones, are encrypted on this device. Open a saved entry to delete it. Guided chats are saved with drawings. Chat exchanges are saved with this response. Submitted versions remain in the encrypted archive. UCloud AI receives selected context and messages in remote mode. Only a confirmed submission sends records or a local transcript to SDU Nextcloud.',

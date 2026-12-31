@@ -63,9 +63,9 @@ void main() {
         t.getSize(find.byKey(const ValueKey('priority-board'))).width,
         832,
       );
-      await t.tap(find.text('Managing stress'));
+      await t.tap(find.text('My ability to handle stress'));
       await t.pumpAndSettle();
-      expect(find.text('12 · Managing stress'), findsOneWidget);
+      expect(find.text('12 · My ability to handle stress'), findsOneWidget);
       await t.tap(find.byType(Slider));
       await t.pumpAndSettle();
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
       expect(find.text('12-CDT · 1 / 12'), findsOneWidget);
       t.view.physicalSize = const Size(1280, 900);
       await t.pumpAndSettle();
-      expect(find.text('Managing stress'), findsOneWidget);
+      expect(find.text('My ability to handle stress'), findsOneWidget);
       expect(t.widget<Slider>(find.byType(Slider)).value, greaterThan(0));
       expect(t.takeException(), isNull);
     },

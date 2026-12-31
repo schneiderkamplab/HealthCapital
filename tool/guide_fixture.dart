@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:twelve_cdt/priorities.dart';
+
 import 'package:flutter/material.dart';
 import 'package:sdu_health_capital/inference.dart';
 import 'package:sdu_health_capital/model_files.dart';
@@ -36,15 +38,15 @@ Future<void> main() async {
     ];
     Future<void> check(String input) async {
       final messages = guide.messages(input);
-      if (messages.toString().contains('Friendships')) {
+      if (healthResources
+          .take(3)
+          .any((pair) => messages.toString().contains(pair.$1))) {
         throw StateError('Excluded topic');
       }
       final reply = await engine.reply(messages);
       debugPrint('TOPIC ${guide.current}: $reply');
       if ([
-        'friendships',
-        'family relationships',
-        'illnesses that run in my family',
+        for (final pair in healthResources.take(3)) pair.$1.toLowerCase(),
         'which resource',
         'which priority',
       ].any(reply.toLowerCase().contains)) {

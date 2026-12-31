@@ -133,21 +133,23 @@ extension _Checklist on _HomeState {
     final draw = id == 1, chat = id == 2;
     final complete = done(id);
     final label = chat
-        ? 'Chat'
+        ? 'Talk it through'
         : draw
-        ? '12-CDT · My priorities'
-        : 'HCQ · My resources';
+        ? 'My health priorities'
+        : 'My everyday life';
     final status = chat
         ? exchanges.isEmpty
-              ? 'Talk through your ideas, even before you start.'
-              : '${exchanges.length} exchanges saved'
+              ? 'Chat with a virtual assistant about what helps you stay well.'
+              : exchanges.length == 1
+              ? '1 chat exchange saved'
+              : '${exchanges.length} chat exchanges saved'
         : item == null
         ? draw
-              ? 'Draw circles to show what matters most.'
-              : 'Think about what supports your health.'
+              ? 'Draw bigger circles for the things that matter more to you.'
+              : 'Answer questions about your home, health care and support.'
         : draw
-        ? '${geometry(item).whereType<Data>().length} of 12 drawn'
-        : '${_answered(item['answers'])} of 56 answered';
+        ? '${geometry(item).whereType<Data>().length} of 12 answered'
+        : '${_answered(item['answers'])} of 56 questions answered';
     final actions = Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -261,10 +263,10 @@ extension _Checklist on _HomeState {
           children: [
             Expanded(
               child: stack([
-                const Text('What matters to you?', style: heading),
+                const Text('What matters for your health?', style: heading),
                 const SizedBox(height: 6),
                 const Text(
-                  'Choose any activity and go at your own pace.',
+                  'Start anywhere. Take a break and come back anytime.',
                   style: small,
                 ),
                 const SizedBox(height: 12),
@@ -326,19 +328,19 @@ extension _Checklist on _HomeState {
           onPressed: () => store(entries),
           child: const Text('Unlock storage and retry saving.'),
         ),
-      for (final id in book.order) task(id),
+      stack([for (final id in book.order) task(id)]),
       panel([
         Text(amendment ? 'Resubmit results' : 'Submit results', style: strong),
         const SizedBox(height: 6),
         Text(
           count == 3
-              ? 'Review your selection before sending it to SDU Nextcloud.'
-              : 'You can return to any activity or submit a partial response.',
+              ? 'Choose what to share with the research team. You’ll review it before sending.'
+              : 'You can share what you’ve done so far, even if you haven’t finished all three activities.',
           style: small,
         ),
         if (!eligible && exchanges.isNotEmpty)
           const Text(
-            'UCloud AI chats stay out of uploads. Add an assessment or use on-device chat.',
+            'Chats with UCloud AI can’t be submitted. You can share your answers, your drawing or a chat with the on-device assistant.',
           ),
         const SizedBox(height: 10),
         FilledButton.icon(

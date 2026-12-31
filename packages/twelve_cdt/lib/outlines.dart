@@ -22,7 +22,18 @@ double _twiceArea(List<Vertex> points) {
 
 double outlineArea(List<Vertex> points) => _twiceArea(points).abs() / 2;
 
-double shapeArea(Data shape) => shape.containsKey('outline')
+/// An explicit answer has no board geometry. Null still means unanswered.
+const noImportance = <String, dynamic>{'notImportant': true, 'area': 0};
+bool isNotImportant(dynamic value) =>
+    value is Data &&
+    value.length == 2 &&
+    value['notImportant'] == true &&
+    value['area'] is int &&
+    value['area'] == 0;
+
+double shapeArea(Data shape) => isNotImportant(shape)
+    ? 0.0
+    : shape.containsKey('outline')
     ? outlineArea(vertices(shape))
     : math.pi * shape['r'] * shape['r'];
 

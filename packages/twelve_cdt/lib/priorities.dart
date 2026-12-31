@@ -1,5 +1,13 @@
 import 'response_history.dart';
 import 'outlines.dart';
+export 'outlines.dart' show isNotImportant, noImportance;
+
+const explicitZeroVersion = '12-CDT-digital-4';
+bool usesExplicitZero(Data drawing) =>
+    (drawing['circles'] as List).any(isNotImportant) ||
+    (drawing['history']?['events'] as List? ?? const []).any(
+      (e) => e['action'] == 'notImportant',
+    );
 
 /// Return zero-based positions. Saved and exported resource IDs are one-based.
 List<int> resourceOrder(Map<String, dynamic>? drawing) {
@@ -14,75 +22,88 @@ List<int> resourceOrder(Map<String, dynamic>? drawing) {
   return List.generate(n, (i) => i);
 }
 
-/// Digital adaptation of Beltoft et al. (2026), DOI
-/// 10.1177/16094069261417903. List order fixes the resource numbers.
+/// Beltoft et al. (2026), doi:10.1177/16094069261417903, and CPW D5.1
+/// (doi:10.5281/zenodo.15863743), English and Italian drawing sheets.
+/// List positions identify the same resources across languages and saved drawings.
 const healthResources = [
-  ('Friendships', 'Amicizie'),
-  ('Family relationships', 'Legami familiari'),
-  ('Illnesses that run in my family', 'Malattie presenti nella mia famiglia'),
-  ('Talking with my care providers', 'Dialogo con chi mi cura'),
-  ('Public support for health services', 'Sostegno pubblico alla sanità'),
+  ('My relationships with friends', 'I miei rapporti con gli amici'),
+  ('My relationships with family members', 'I miei rapporti con i familiari'),
+  ('My family’s history of illness', 'Malattie nella storia familiare'),
   (
-    'Finding information about health and illness',
-    'Accesso a informazioni su salute e malattie',
+    'Communicating with health professionals',
+    'Comunicare con i professionisti sanitari',
   ),
-  ('My education', 'La mia formazione'),
+  (
+    'Government attention and support for the health care system',
+    'Attenzione e sostegno del governo al sistema sanitario',
+  ),
+  (
+    'Availability of information about health and illness',
+    'Disponibilità di informazioni sulla salute e sulle malattie',
+  ),
+  ('My education', 'La mia istruzione'),
   ('Other languages I understand', 'Altre lingue che capisco'),
-  ('Access to digital tools', 'Accesso agli strumenti digitali'),
-  ('Affording care and medicines', 'Poter pagare cure e farmaci'),
-  ('Affording nutritious food', 'Poter acquistare cibo di qualità'),
-  ('Managing stress', 'Gestione dello stress'),
+  ('Access to digital technology', 'Accesso alle tecnologie digitali'),
+  (
+    'Being able to afford medicines and health care',
+    'Potermi permettere farmaci e cure mediche',
+  ),
+  (
+    'Being able to afford healthy, high-quality food',
+    'Potermi permettere cibo sano e di alta qualità',
+  ),
+  ('My ability to handle stress', 'La mia capacità di gestire lo stress'),
 ];
 
-// Plain-language prompts for the digital task, in resource-number order.
+// Describe each topic without suggesting an importance or requiring an explanation.
 const resourceDescriptions = [
   (
-    'The friendships you can turn to for company, understanding or practical help.',
-    'Le amicizie su cui puoi contare per compagnia, ascolto o aiuto pratico.',
+    'Think about your relationships with friends and how you feel around them.',
+    'Pensa ai rapporti con gli amici e a come ti senti con loro.',
   ),
   (
-    'How your relationships with family members affect your well-being.',
-    'Come i rapporti con i familiari incidono sul tuo benessere.',
+    'Think about your ties with family members, whether you feel close or distant.',
+    'Pensa ai legami con i tuoi familiari, sia stretti che distanti.',
   ),
   (
-    'How health conditions shared by relatives shape the way you think about your health.',
-    'Come le malattie ricorrenti in famiglia influenzano il tuo modo di pensare alla salute.',
+    'Think about illnesses your relatives have had, even if only one person was affected.',
+    'Pensa alle malattie che hanno avuto i tuoi familiari, anche se hanno riguardato una sola persona.',
   ),
   (
-    'Being able to ask questions, explain concerns and understand the answers you receive.',
-    'Poter fare domande, spiegare i tuoi dubbi e capire le risposte di chi ti cura.',
+    'How you and health professionals, such as doctors and nurses, exchange information, understand each other and discuss your concerns.',
+    'Come tu e i professionisti sanitari, per esempio medici e infermieri, vi scambiate informazioni, vi capite e affrontate i tuoi dubbi.',
   ),
   (
-    'How public funding or services help you get the care you need.',
-    'Come i finanziamenti o i servizi pubblici ti aiutano a ricevere le cure necessarie.',
+    'The priority the government gives to health care and how it supports services such as clinics and hospitals.',
+    'La priorità che il governo dà alla sanità e il sostegno che offre ad ambulatori e ospedali.',
   ),
   (
-    'Knowing where to look for reliable information and how to make sense of it.',
-    'Sapere dove cercare informazioni affidabili e come interpretarle.',
+    'What information is available about staying well or living with an illness, in print, online or from people.',
+    'Quali informazioni sono disponibili su come stare bene o convivere con una malattia, su carta, online o tramite altre persone.',
   ),
   (
-    'Knowledge and skills gained through school, further study or training.',
-    'Le conoscenze e le capacità acquisite a scuola, con gli studi o la formazione.',
+    'The schooling, studies or training you’ve had and how far you went with them.',
+    'Le scuole, gli studi o i corsi di formazione che hai seguito e il livello raggiunto.',
   ),
   (
-    'Using languages besides your main language to find information or talk about health.',
-    'Usare altre lingue per trovare informazioni o parlare della tua salute.',
+    'Languages besides your first language that you understand when you hear or read them.',
+    'Le lingue oltre alla tua lingua madre che capisci quando le ascolti o le leggi.',
   ),
   (
-    'Having a phone, computer or internet connection to use health information and services.',
-    'Disporre di telefono, computer o internet per accedere a informazioni e servizi sanitari.',
+    'Being able to use devices such as a phone, computer or fitness tracker when you need them, even if they’re shared.',
+    'Poter usare quando ti servono un telefono, un computer o uno smartwatch, anche se li condividi con altri.',
   ),
   (
-    'Being able to cover your share of the cost of appointments, treatments and medicines.',
-    'Poter sostenere la tua parte dei costi di visite, trattamenti e farmaci.',
+    'Having enough money to pay for medicines, appointments and treatment.',
+    'Avere abbastanza soldi per pagare farmaci, visite e cure.',
   ),
   (
-    'Having enough money for food that meets your nutritional needs.',
-    'Avere denaro sufficiente per alimenti adatti alle tue necessità nutrizionali.',
+    'Having enough money for food you consider healthy and of good quality.',
+    'Avere abbastanza soldi per alimenti che consideri sani e di buona qualità.',
   ),
   (
-    'The time, support and ways you have to cope with pressure and recover.',
-    'Il tempo, il sostegno e le strategie per affrontare lo stress e recuperare.',
+    'How well you feel you can cope when things get stressful.',
+    'Quanto senti di riuscire a far fronte alle situazioni stressanti.',
   ),
 ];
 
@@ -115,6 +136,7 @@ bool validDrawing(Data values, {bool allowPartial = false}) {
 
 bool validShape(dynamic item) {
   if (item is! Data) return false;
+  if (isNotImportant(item)) return true;
   if (item.containsKey('outline')) {
     return validOutline(item, boardRadius);
   }
@@ -136,6 +158,7 @@ bool validShape(dynamic item) {
 
 typedef ResourceRank = ({int index, int rank, double share});
 
+/// Only positive areas receive a priority rank. Explicit zeros remain answered.
 /// Overlapping shapes retain their full areas.
 /// Equal areas share a rank, e.g. 1, 2, 2, 4.
 List<ResourceRank> rankResources(List<Data?> circles) {
@@ -143,7 +166,7 @@ List<ResourceRank> rankResources(List<Data?> circles) {
   final sum = weights.reduce((a, b) => a + b);
   return [
     for (final (i, w) in weights.indexed)
-      if (circles[i] != null)
+      if (w > 0)
         (
           index: i,
           rank: 1 + weights.where((other) => other > w).length,

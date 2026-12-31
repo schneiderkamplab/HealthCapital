@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:twelve_cdt/priorities.dart';
 import 'package:sdu_health_capital/vault.dart';
 import 'package:sdu_health_capital/model_files.dart';
 import 'package:sdu_health_capital/inference.dart';
@@ -36,7 +37,10 @@ Future<void> main() async {
     final chat = Inference.local(model);
     final text = await chat.reply(
       conversation(
-        ['Priority 1 · Friendships', 'Priority 2 · Managing stress'],
+        [
+          'Priority 1 · ${healthResources.first.$1}',
+          'Priority 2 · ${healthResources.last.$1}',
+        ],
         [],
         'What is one way I could focus on my top priority this week?',
       ),

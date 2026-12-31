@@ -45,7 +45,9 @@ void main() {
       expect(color(), isNot(blank));
       await t.pump(wait);
       expect(changes.last['index'], 0);
-      await t.tap(find.byTooltip('Edit previous · Managing stress'));
+      await t.tap(
+        find.byTooltip('Edit previous · My ability to handle stress'),
+      );
       await t.pump();
       expect(changes.last['index'], 11);
       await t.tap(find.byTooltip('Clear circle'));
@@ -102,7 +104,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(board);
       await t.pump(wait);
-      expect(find.text('1 · Friendships'), findsOneWidget);
+      expect(find.text('1 · My relationships with friends'), findsOneWidget);
       expect(find.text('Close the loop and try again.'), findsOneWidget);
       final c = t.getCenter(board);
       final pen = await t.startGesture(c);
@@ -116,11 +118,16 @@ void main() {
       }
       await pen.up();
       await t.pump(wait);
-      expect(find.text('2 · Family relationships'), findsOneWidget);
+      expect(
+        find.text('2 · My relationships with family members'),
+        findsOneWidget,
+      );
       expect(find.text('1 / 12'), findsOneWidget);
-      await t.tap(find.byTooltip('Edit previous · Friendships'));
+      await t.tap(
+        find.byTooltip('Edit previous · My relationships with friends'),
+      );
       await t.pumpAndSettle();
-      expect(find.text('1 · Friendships'), findsOneWidget);
+      expect(find.text('1 · My relationships with friends'), findsOneWidget);
       await t.tap(find.byTooltip('Exit full screen'));
       await t.pumpAndSettle();
       expect(t.widget<Switch>(toggle).value, true);

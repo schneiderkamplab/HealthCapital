@@ -84,18 +84,18 @@ void main() {
       Navigator.of(t.element(find.byType(BottomSheet))).pop();
       await t.pumpAndSettle();
       expect(find.text('12-CDT · 1 / 12'), findsOneWidget);
-      expect(find.text('1 · Friendships'), findsOneWidget);
+      expect(find.text('1 · My relationships with friends'), findsOneWidget);
     },
   );
   testWidgets('Italian help and dismissal retain the selected resource', (
     t,
   ) async {
     await t.pumpWidget(const MaterialApp(home: PriorityEditor(it: true)));
-    await t.tap(find.byTooltip('Spiegazione di Amicizie'));
+    await t.tap(find.byTooltip('Spiegazione di I miei rapporti con gli amici'));
     await t.pumpAndSettle();
     expect(find.textContaining('persona amica'), findsOneWidget);
     await t.tap(find.text('Chiudi'));
     await t.pumpAndSettle();
-    expect(find.text('1 · Amicizie'), findsOneWidget);
+    expect(find.text('1 · I miei rapporti con gli amici'), findsOneWidget);
   });
 }

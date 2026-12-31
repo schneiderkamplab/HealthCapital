@@ -60,6 +60,8 @@ class _ResourcePicker extends StatelessWidget {
     selected: selected == i,
     value: circles[i] == null
         ? null
+        : isNotImportant(circles[i])
+        ? _zeroLabel(it)
         : it
         ? 'Completato'
         : 'Complete',
@@ -125,7 +127,7 @@ class _ResourcePicker extends StatelessWidget {
                       ),
                     ),
                     Icon(
-                      _examples[i].$1,
+                      _resourceIcons[i],
                       color: active ? Colors.white : pine,
                       size: 18,
                     ),
@@ -135,6 +137,7 @@ class _ResourcePicker extends StatelessWidget {
                         _resource(i, it),
                         style: small.copyWith(
                           fontSize: 14,
+                          height: 1.15,
                           color: foreground,
                           fontWeight: active
                               ? FontWeight.bold
@@ -144,10 +147,16 @@ class _ResourcePicker extends StatelessWidget {
                     ),
                     if (done)
                       Icon(
-                        Icons.check_rounded,
+                        isNotImportant(circles[i])
+                            ? Icons.remove_circle_outline
+                            : Icons.check_rounded,
                         color: foreground,
                         size: 18,
-                        semanticLabel: it ? 'Completato' : 'Complete',
+                        semanticLabel: isNotImportant(circles[i])
+                            ? _zeroLabel(it)
+                            : it
+                            ? 'Completato'
+                            : 'Complete',
                       ),
                   ],
                 ),

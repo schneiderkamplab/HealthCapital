@@ -190,7 +190,7 @@ class _SettingsState extends State<DrawingSettingsPage> {
                     'Auto-advance by default',
                     options.advance,
                     (v) => options.advance = v,
-                    'Move to the next undrawn resource after drawing a shape.',
+                    'Move to the next unanswered resource after drawing or choosing “Not important to me”.',
                   ),
                   option(
                     'Allow changing auto-advance',
